@@ -86,15 +86,16 @@ main(int argc, char **argv)
     shares += g0.boot_sum ? 100 * g0.boot[i].time / g0.boot_sum : 0;
   }
   // Verify that each boot initialization stage has a unique name.
-int unique_stages = 1;
+  int unique_stages = 1;
 
-for (int i = 0; i < KS_STAGES; i++) {
-  for (int j = i + 1; j < KS_STAGES; j++) {
-    if (strcmp(g0.boot[i].name, g0.boot[j].name) == 0) {
-      unique_stages = 0;
+  for (int i = 0; i < KS_STAGES; i++) {
+    for (int j = i + 1; j < KS_STAGES; j++) {
+      if (strcmp(g0.boot[i].name, g0.boot[j].name) == 0) {
+        unique_stages = 0;
+      }
     }
   }
-}
+
 
 check(unique_stages, "boot stage names are unique");
   check(sum == g0.boot_sum && sum <= g0.boot_window,
@@ -116,30 +117,31 @@ check(unique_stages, "boot stage names are unique");
   check(g1.created == g0.created + 1 && g1.exited == g0.exited + 1 &&
           g1.reaped == g0.reaped + 1,
         "successful create exit reap totals");
+
   int n = kevents(events, KS_EVENTS), seen = 0;
-uint64 prev_seq = 0;
-uint64 prev_tick = 0;
+  uint64 prev_seq = 0;
+  uint64 prev_tick = 0;
 
-for (int i = 0; i < n; i++) {
-  if (events[i].pid != pid)
-    continue;
+  for (int i = 0; i < n; i++) {
+    if (events[i].pid != pid)
+      continue;
 
-  seen++;
+    seen++;
 
-  check(events[i].type == seen,
-        "PID lifecycle event order");
+    check(events[i].type == seen,
+          "PID lifecycle event order");
 
-  check(events[i].sequence > prev_seq,
-        "lifecycle sequence increases");
+    check(events[i].sequence > prev_seq,
+          "lifecycle sequence increases");
 
-  check(events[i].tick >= prev_tick,
-        "lifecycle timestamps are ordered");
+    check(events[i].tick >= prev_tick,
+          "lifecycle timestamps are ordered");
 
-  prev_seq = events[i].sequence;
-  prev_tick = events[i].tick;
-}
+    prev_seq = events[i].sequence;
+    prev_tick = events[i].tick;
+  }
 
-check(seen == 3, "complete PID lifecycle history");
+  check(seen == 3, "complete PID lifecycle history");
 
   mine(&a);
   pause(3);
@@ -207,21 +209,11 @@ check(seen == 3, "complete PID lifecycle history");
     reap(pid, -1);
   }
   kstats(&g1);
-  check(g1.failed >= g0.failed + 2 && g1.faults == g1.loads + g1.stores && // Verify that individual HART counters never decrease.
-int hart_counts_valid = 1;
 
-for (int i = 0; i < KS_HARTS; i++) {
-  if (g1.hart[i] < g0.hart[i]) {
-    hart_counts_valid = 0;
-    break;
-  }
-}
-
-check(hart_counts_valid,
-      "per-HART interrupt counters never decrease");
-          g1.faults == g1.resolved + g1.failed,
+  check(g1.failed >= g0.failed + 2 &&
+        g1.faults == g1.loads + g1.stores &&
+        g1.faults == g1.resolved + g1.failed,
         "global fault totals survive child reaping");
-
   kstats(&g0);
   pause(3);
   kstats(&g1);
@@ -231,6 +223,19 @@ check(hart_counts_valid,
   check(g1.uptime >= g0.uptime + 3 && g1.interrupts > g0.interrupts &&
           sum == g1.interrupts,
         "uptime and exact per-HART interrupt sum");
+  
+  // Verify per-HART interrupt counters.
+  int hart_counts_valid = 1;
+
+  for (int i = 0; i < KS_HARTS; i++) {
+    if (g1.hart[i] < g0.hart[i]) {
+      hart_counts_valid = 0;
+      break;
+    }
+  }
+
+  check(hart_counts_valid,
+        "per-HART interrupt counters never decrease");
   for (int i = 0; i < expected_harts; i++)
     check(g1.hart[i] > 0, "configured HART serviced timer interrupts");
 
