@@ -207,7 +207,18 @@ check(seen == 3, "complete PID lifecycle history");
     reap(pid, -1);
   }
   kstats(&g1);
-  check(g1.failed >= g0.failed + 2 && g1.faults == g1.loads + g1.stores &&
+  check(g1.failed >= g0.failed + 2 && g1.faults == g1.loads + g1.stores && // Verify that individual HART counters never decrease.
+int hart_counts_valid = 1;
+
+for (int i = 0; i < KS_HARTS; i++) {
+  if (g1.hart[i] < g0.hart[i]) {
+    hart_counts_valid = 0;
+    break;
+  }
+}
+
+check(hart_counts_valid,
+      "per-HART interrupt counters never decrease");
           g1.faults == g1.resolved + g1.failed,
         "global fault totals survive child reaping");
 
