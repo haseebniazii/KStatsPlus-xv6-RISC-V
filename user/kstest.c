@@ -85,6 +85,18 @@ main(int argc, char **argv)
       slowest = i;
     shares += g0.boot_sum ? 100 * g0.boot[i].time / g0.boot_sum : 0;
   }
+  // Verify that each boot initialization stage has a unique name.
+int unique_stages = 1;
+
+for (int i = 0; i < KS_STAGES; i++) {
+  for (int j = i + 1; j < KS_STAGES; j++) {
+    if (strcmp(g0.boot[i].name, g0.boot[j].name) == 0) {
+      unique_stages = 0;
+    }
+  }
+}
+
+check(unique_stages, "boot stage names are unique");
   check(sum == g0.boot_sum && sum <= g0.boot_window,
         "boot stage sum and boot window");
   check(g0.slowest == slowest && shares <= 100 && shares > 100 - KS_STAGES,
