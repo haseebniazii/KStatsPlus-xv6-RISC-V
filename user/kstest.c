@@ -105,11 +105,29 @@ main(int argc, char **argv)
           g1.reaped == g0.reaped + 1,
         "successful create exit reap totals");
   int n = kevents(events, KS_EVENTS), seen = 0;
-  for (int i = 0; i < n; i++)
-    if (events[i].pid == pid) {
-      check(events[i].type == ++seen, "PID lifecycle event order");
-    }
-  check(seen == 3, "complete PID lifecycle history");
+uint64 prev_seq = 0;
+uint64 prev_tick = 0;
+
+for (int i = 0; i < n; i++) {
+  if (events[i].pid != pid)
+    continue;
+
+  seen++;
+
+  check(events[i].type == seen,
+        "PID lifecycle event order");
+
+  check(events[i].sequence > prev_seq,
+        "lifecycle sequence increases");
+
+  check(events[i].tick >= prev_tick,
+        "lifecycle timestamps are ordered");
+
+  prev_seq = events[i].sequence;
+  prev_tick = events[i].tick;
+}
+
+check(seen == 3, "complete PID lifecycle history");
 
   mine(&a);
   pause(3);
