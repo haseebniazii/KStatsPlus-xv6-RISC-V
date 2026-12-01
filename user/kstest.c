@@ -210,9 +210,8 @@ check(unique_stages, "boot stage names are unique");
   }
   kstats(&g1);
 
-  check(g1.failed >= g0.failed + 2 &&
-        g1.faults == g1.loads + g1.stores &&
-        g1.faults == g1.resolved + g1.failed,
+    check(g1.failed >= g0.failed + 2 && g1.faults == g1.loads + g1.stores &&
+          g1.faults == g1.resolved + g1.failed,
         "global fault totals survive child reaping");
   kstats(&g0);
   pause(3);
@@ -223,7 +222,6 @@ check(unique_stages, "boot stage names are unique");
   check(g1.uptime >= g0.uptime + 3 && g1.interrupts > g0.interrupts &&
           sum == g1.interrupts,
         "uptime and exact per-HART interrupt sum");
-  
   // Verify per-HART interrupt counters.
   int hart_counts_valid = 1;
 
@@ -234,8 +232,7 @@ check(unique_stages, "boot stage names are unique");
     }
   }
 
-  check(hart_counts_valid,
-        "per-HART interrupt counters never decrease");
+    check(hart_counts_valid, "per-HART interrupt counters never decrease");
   for (int i = 0; i < expected_harts; i++)
     check(g1.hart[i] > 0, "configured HART serviced timer interrupts");
 
