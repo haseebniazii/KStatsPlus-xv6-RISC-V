@@ -1,7 +1,9 @@
 # KStats+ validation results
 
 Validation date: **2026-12-05 (UTC)**.
-Tested commit: **`d1fc5896c2b659370d6d534ed8e270cb6d2c1b9d`**.
+Tested commit: **`f2e2a4bcb6f93bd3b4dd4e66e563eb4aca9b7e74`**.
+
+> Evidence note: the committed 8-HART log has 134 `ok` lines because two console lines were merged during capture; the guest summary in the same log reports `KSTEST: ALL TESTS PASSED (136 checks)`.
 Upstream xv6 base: `fa2ddcb7ca87a77af579380a6eafd5aff163b44f` (`XV6_UPSTREAM.md`).
 
 The commit that adds this document also regenerates the evidence logs and adds
