@@ -48,15 +48,17 @@ The system provides **ten core monitoring modules** in one kernel build. Each co
 | **1** | **Boot-Time Profiler** | Identify the slowest initialization stage and show measured stage-wise time percentages |
 | **2** | **Process Lifecycle Monitor** | Keep a bounded PID-based creation/exit/reap event history |
 | **3** | **Sleep/Wakeup Activity Monitor** | Track per-process sleep/wakeup counts and cumulative sleeping ticks |
-| **4** | **Per-Process Page Fault Analytics** (spec: Page Fault Counter) | Classify per-PID load/store faults and resolved versus failed cases |
-| **5** | **Kernel Tick & Uptime Monitor** | Collect per-HART timer interrupt counts in addition to global uptime |
-| **6** | **Process Information Monitor** | Support PID-filtered listings and a summary of processes by state |
-| **7** | **CPU Time Monitor** | Report sampled per-process CPU ticks and approximate CPU utilization |
-| **8** | **Process Memory Usage Monitor** | Track current/peak virtual memory size and growth/shrink events |
-| **9** | **Context Switch Monitor** | Track per-process scheduler dispatches and the last assigned HART |
-| **10** | **System Call Usage Monitor** | Show per-process syscall frequencies, most-used syscall and failures |
+| **4** | **Fault Resolution Ledger** | Every user load/store fault is recorded once per trap and settled as *resolved* or *failed* per PID; instruction faults keep a ledger of their own |
+| **5** | **HART Tick Attribution** | Uptime from the authoritative hart-0 clock, kept apart from serviced timer interrupts attributed to each HART that actually came online |
+| **6** | **Live Process Census** | Bounded snapshot of every live PID with parent, state, and a rollup of processes by state |
+| **7** | **Privilege-Split CPU Metering** | Timer samples attributed to user or kernel context per process, with an approximate utilization ratio |
+| **8** | **Virtual Footprint Tracker** | Current and peak virtual size per process, with growth and shrink event counts |
+| **9** | **Scheduler Dispatch Recorder** | How often each PID was selected by the scheduler, and on which HART it last ran |
+| **10** | **Syscall Frequency Ledger** | Per-PID syscall histogram with failure classification and most-used call |
 
 **Counting rule:** These are **10 core modules**, each with **one mini-extension bundle** (which may include multiple closely related output fields). This is **not** a claim that 20 unrelated kernel subsystems are being replaced.
+
+**Naming note:** Modules 1–3 keep the names fixed in the approved milestone. Modules 4–10 are named after the mechanism the code actually implements — settling faults, attributing ticks to HARTs, censusing live processes, metering CPU by privilege level, tracking virtual footprint, recording scheduler dispatches and ledgering syscalls — instead of the generic "counter" or "monitor" titles used by the earlier rejected draft.
 
 ---
 
@@ -263,7 +265,7 @@ flowchart TD
 
 ---
 
-## Module 4 — Per-Process Page Fault Analytics
+## Module 4 — Fault Resolution Ledger
 
 **Purpose:** Observe user-mode virtual-memory faults and whether xv6 resolves them.
 
@@ -300,7 +302,7 @@ flowchart TD
 
 ---
 
-## Module 5 — Kernel Tick & Uptime Monitor
+## Module 5 — HART Tick Attribution
 
 **Purpose:** Report global uptime and timer-interrupt activity in a multi-HART xv6 system.
 
@@ -332,7 +334,7 @@ flowchart TD
 
 ---
 
-## Module 6 — Process Information Monitor
+## Module 6 — Live Process Census
 
 **Purpose:** Display a safe, readable snapshot of the xv6 process table.
 
@@ -365,7 +367,7 @@ flowchart TD
 
 ---
 
-## Module 7 — CPU Time Monitor
+## Module 7 — Privilege-Split CPU Metering
 
 **Purpose:** Estimate how long each process actually executes on a CPU, as opposed to merely existing or sleeping.
 
@@ -398,7 +400,7 @@ flowchart TD
 
 ---
 
-## Module 8 — Process Memory Usage Monitor
+## Module 8 — Virtual Footprint Tracker
 
 **Purpose:** Track the virtual address-space size of each process and how it changes.
 
@@ -430,7 +432,7 @@ flowchart TD
 
 ---
 
-## Module 9 — Context Switch Monitor
+## Module 9 — Scheduler Dispatch Recorder
 
 **Purpose:** Observe how often xv6 dispatches processes through the scheduler.
 
@@ -462,7 +464,7 @@ flowchart TD
 
 ---
 
-## Module 10 — System Call Usage Monitor
+## Module 10 — Syscall Frequency Ledger
 
 **Purpose:** Measure how often processes enter xv6 system-call handlers and how those calls behave.
 
@@ -638,7 +640,7 @@ Boot window: 2454611
 Shares use measured stage sum; later fsinit is outside these stages.
 ```
 
-### Page Fault Analytics (module 4)
+### Fault Resolution Ledger (module 4)
 
 ```text
 $ kstats faults
@@ -808,13 +810,13 @@ Every row below is exercised by `user/kstest.c` and the runners in `tests/`; the
 | 1 | Boot-Time | Reboot QEMU | Stage times present; slowest-stage calculation correct |
 | 2 | Lifecycle | Fork, exit, wait | Create/exit/reap counts plus recent PID events |
 | 3 | Sleep/Wakeup | Use pause or blocking I/O | Transition counts and sleeping ticks increase |
-| 4 | Page Faults | Lazy allocation, then bad access in child | Resolved and failed fault categories distinguished |
-| 5 | Tick/Uptime | Observe after a delay, multi-HART run | Uptime increases; per-HART timer counters visible |
-| 6 | Process Info | Start children and use `psx -p` | Correct PID/state filtering and state summary |
-| 7 | CPU Time | Compare CPU-bound and sleeping processes | CPU-bound process generally gains more sampled ticks |
-| 8 | Memory | Grow/shrink via `sbrk` | Current virtual size changes; peak is retained |
-| 9 | Context Switch | Run multiple short or yielding tasks | Per-process dispatch counts increase |
-| 10 | System Calls | Repeat common syscalls and errors | Per-type frequency and classified failures change |
+| 4 | Fault ledger | Lazy allocation, then bad access in child | Resolved and failed fault categories distinguished |
+| 5 | HART ticks | Observe after a delay, multi-HART run | Uptime increases; per-HART counters sum to the interrupt total |
+| 6 | Process census | Start children and use `psx -p` | Correct PID/state filtering and state summary |
+| 7 | CPU metering | Compare CPU-bound and sleeping processes | CPU-bound process gains more user samples; syscall loop gains kernel samples |
+| 8 | Virtual footprint | Grow/shrink via `sbrk` | Current virtual size changes; peak is retained |
+| 9 | Dispatch recorder | Run multiple short or yielding tasks | Per-process dispatch counts increase |
+| 10 | Syscall ledger | Repeat common syscalls and errors | Per-type frequency and classified failures change |
 
 ### Cross-Module Validation
 

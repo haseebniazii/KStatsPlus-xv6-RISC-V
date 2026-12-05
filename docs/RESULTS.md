@@ -56,13 +56,13 @@ failed_store`) and that the per-HART interrupt sum equals the reported total.
 | 1 Boot-Time Profiler | PASS | 9 positive stage durations, unique names, `sum == boot_sum <= boot_window`, reported slowest stage equals the maximum, integer shares inside tolerance; re-measured after reboot |
 | 2 Process Lifecycle Monitor | PASS | Exact create/exit/reap deltas, PID-filtered CREATE→EXIT→REAP order, increasing sequences, non-decreasing ticks, failed fork emits nothing, 64-entry ring wrap stays ordered |
 | 3 Sleep/Wakeup Monitor | PASS | `pause()` ticks, a pipe-blocked child that refuses to wake before the write, exactly one wake per controlled unblock, kill-induced wake, and a never-sleeping child with zero sleep accounting |
-| 4 Page Fault Analytics | PASS | Resolved lazy load and store faults in their own classes, invalid load and invalid store classified as failed with the exact fault address, instruction fault in its separate class, parent counters unaffected, all invariants |
-| 5 Kernel Tick & Uptime Monitor | PASS | Monotonic uptime, monotonic per-HART counters, `sum(hart) == interrupts`, reported HART count equals the configured `-smp` value, configured HARTs active, inactive HARTs exactly zero |
+| 4 Fault Resolution Ledger | PASS | Resolved lazy load and store faults in their own classes, invalid load and invalid store classified as failed with the exact fault address, instruction fault in its separate class, parent counters unaffected, all invariants |
+| 5 HART Tick Attribution | PASS | Monotonic uptime, monotonic per-HART counters, `sum(hart) == interrupts`, reported HART count equals the configured `-smp` value, configured HARTs active, inactive HARTs exactly zero |
 | 6 Process Information | PASS | PID/PPID/name/state of self and zombie child, one row per live PID, `-p` filter and state summary, invalid and unknown PID handling |
-| 7 CPU Time Monitor | PASS | User spin grows `cpu_user` (1 → 7 on 8 HARTs), kernel-heavy syscall loop grows `cpu_kernel` (16 → 24), percent bounded by 100, zero-elapsed guard |
-| 8 Memory Usage Monitor | PASS | Exact eager+lazy growth (+12288) and grow counts, shrink preserves lifetime peak, fork starts independent size/peak, `exec` shrink counted with peak retained |
-| 9 Context Switch Monitor | PASS | Dispatches grow across blocking/resume, `last_hart` valid, global total ≥ most-dispatched PID count |
-| 10 System Call Usage Monitor | PASS | Exact `getpid`/`open`/`close(-1)` frequency and failure deltas, unknown `ecall` counted separately and still returning -1, most-used selection, global and per-PID error totals |
+| 7 Privilege-Split CPU Metering | PASS | User spin grows `cpu_user` (1 → 7 on 8 HARTs), kernel-heavy syscall loop grows `cpu_kernel` (16 → 24), percent bounded by 100, zero-elapsed guard |
+| 8 Virtual Footprint Tracker | PASS | Exact eager+lazy growth (+12288) and grow counts, shrink preserves lifetime peak, fork starts independent size/peak, `exec` shrink counted with peak retained |
+| 9 Scheduler Dispatch Recorder | PASS | Dispatches grow across blocking/resume, `last_hart` valid, global total ≥ most-dispatched PID count |
+| 10 Syscall Frequency Ledger | PASS | Exact `getpid`/`open`/`close(-1)` frequency and failure deltas, unknown `ecall` counted separately and still returning -1, most-used selection, global and per-PID error totals |
 
 Additional boundary and stress checks that passed: negative/excessive
 capacities, zero capacities, null/read-only/out-of-range output pointers,
