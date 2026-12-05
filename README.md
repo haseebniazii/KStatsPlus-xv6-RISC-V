@@ -25,7 +25,7 @@
 
 **KStats+** is an observability extension for the official **MIT xv6-RISC-V** teaching kernel. Its purpose is to make important kernel operations visible to students through counters, process snapshots, event summaries and simple user-space commands **without replacing xv6's scheduler, file system, or virtual-memory policy**.
 
-The project retains the original five **KStats** monitoring areas and expands the system to **ten core modules**. Each core module has a **specific mini-extension** that adds meaningful functionality beyond the basic counter or display.
+The system provides **ten core monitoring modules** in one kernel build. Each core module has a **specific mini-extension** that adds meaningful functionality beyond a plain counter or display.
 
 **Scope:** 10 core monitoring modules + 10 targeted mini-extensions, integrated into **one** xv6 repository for one five-member OS group.
 
