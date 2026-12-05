@@ -33,6 +33,20 @@ class QEMU(object):
         self.outbytes = bytearray()
         self.reported = 0
         time.sleep(1)
+        self.wait_boot()
+
+    # Do not type at a kernel that is still booting: the shell may print its
+    # prompt after the command was already buffered, which merges the echo and
+    # the program's first output onto one line and breaks the line matches
+    # below. Waiting for the prompt keeps the scenarios deterministic.
+    def wait_boot(self, timeout=60):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            self.read()
+            if re.search(r'^\$ ', self.output, re.MULTILINE):
+                return
+            time.sleep(0.05)
+        self.error('shell prompt')
 
     def reset_fs(self):
         try:

@@ -14,7 +14,7 @@ extern char trampoline[], uservec[];
 // in kernelvec.S, calls kerneltrap().
 void kernelvec();
 
-extern int devintr();
+extern int devintr(int);
 
 void
 trapinit(void)
@@ -66,19 +66,33 @@ usertrap(void)
     intr_on();
 
     syscall();
-  } else if ((which_dev = devintr()) != 0) {
+  } else if ((which_dev = devintr(1)) != 0) {
     // ok
   } else if (r_scause() == 15 || r_scause() == 13) {
-    int load = r_scause() == 13;
+    // Module 4: one call per load/store page-fault trap. A fault is resolved
+    // only when vmfault() actually mapped the page, so the instruction can be
+    // retried; everything else (bad address, allocation failure) has failed.
+    int type = r_scause() == 13 ? KS_FAULT_LOAD : KS_FAULT_STORE;
     uint64 addr = r_stval();
-    int resolved = vmfault(p->pagetable, p->sz, addr, load) != 0;
-    ks_fault(p, load, addr, resolved);
+    int resolved =
+      vmfault(p->pagetable, p->sz, addr, type == KS_FAULT_LOAD) != 0;
+    ks_fault(p, type, addr, resolved);
     if (!resolved) {
       printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(),
              p->pid);
       printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), addr);
       setkilled(p);
     }
+  } else if (r_scause() == 12) {
+    // Instruction page fault: this VM design cannot grant execute permission
+    // lazily, so the fault is always fatal. It is tracked as a separate class
+    // and never mixed into the load/store totals.
+    uint64 addr = r_stval();
+    ks_fault(p, KS_FAULT_INSTR, addr, 0);
+    printk("usertrap(): instruction page fault 0x%lx pid=%d\n", r_scause(),
+           p->pid);
+    printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), addr);
+    setkilled(p);
   } else {
     printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
     printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());
@@ -153,7 +167,7 @@ kerneltrap()
   if (intr_get() != 0)
     panic("kerneltrap: interrupts enabled");
 
-  if ((which_dev = devintr()) == 0) {
+  if ((which_dev = devintr(0)) == 0) {
     // interrupt or trap from an unknown source
     printk("scause=0x%lx sepc=0x%lx stval=0x%lx\n", scause, r_sepc(),
            r_stval());
@@ -171,9 +185,9 @@ kerneltrap()
 }
 
 void
-clockintr()
+clockintr(int user)
 {
-  ks_timer(myproc(), cpuid());
+  ks_timer(myproc(), cpuid(), user);
   if (cpuid() == 0) {
     acquire(&tickslock);
     ticks++;
@@ -194,7 +208,7 @@ clockintr()
 // 1 if other device,
 // 0 if not recognized.
 int
-devintr()
+devintr(int from_user)
 {
   uint64 scause = r_scause();
 
@@ -221,7 +235,7 @@ devintr()
     return 1;
   } else if (scause == 0x8000000000000005L) {
     // timer interrupt.
-    clockintr();
+    clockintr(from_user);
     return 2;
   } else {
     return 0;
