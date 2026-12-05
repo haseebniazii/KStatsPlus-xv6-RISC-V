@@ -48,7 +48,7 @@ main(int argc, char **argv)
       fprintf(2, "kstats: PID unavailable or invalid\n");
       exit(1);
     }
-    printf("PID %d syscall frequencies (failures)\n", pid);
+    printf("PID %d - SYSCALL FREQUENCY LEDGER (failures)\n", pid);
     for (int i = 1; i < KS_SYSCALLS; i++)
       if (calls.frequency[i])
         printf("%s %lu (%lu)\n", ks_callname(i), calls.frequency[i],
@@ -76,7 +76,7 @@ main(int argc, char **argv)
     exit(1);
   }
   if (argc == 2 && !strcmp(argv[1], "boot")) {
-    printf("BOOT PROFILER - raw RISC-V time-counter units\n");
+    printf("BOOT-TIME PROFILER - raw RISC-V time-counter units\n");
     for (int i = 0; i < KS_STAGES; i++)
       printf("%s: %lu (%lu%%)\n", g.boot[i].name, g.boot[i].time,
              g.boot_sum ? 100 * g.boot[i].time / g.boot_sum : 0);
@@ -85,7 +85,7 @@ main(int argc, char **argv)
     printf(
       "Shares use measured stage sum; later fsinit is outside these stages.\n");
   } else if (argc == 2 && !strcmp(argv[1], "faults")) {
-    printf("PAGE FAULT ANALYTICS - user load/store classes\n");
+    printf("FAULT RESOLUTION AUDIT - user load/store classes\n");
     printf("Total faults: %lu (load %lu + store %lu)\n", g.faults, g.loads,
            g.stores);
     printf("Resolved: %lu (load %lu + store %lu)\n", g.resolved,
@@ -96,7 +96,7 @@ main(int argc, char **argv)
   } else if (argc == 2 && !strcmp(argv[1], "cpu")) {
     int harts = g.harts > 0 && g.harts <= KS_HARTS ? g.harts : KS_HARTS;
     uint64 sum = 0;
-    printf("KERNEL TICK AND UPTIME MONITOR\n");
+    printf("HART TICK ATTRIBUTION\n");
     printf("Global uptime: %lu ticks (authoritative hart 0 clock)\n", g.uptime);
     printf("Timer interrupts, all HARTs: %lu\n", g.interrupts);
     for (int i = 0; i < harts; i++) {

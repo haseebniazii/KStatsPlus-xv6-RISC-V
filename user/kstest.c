@@ -141,7 +141,7 @@ main(int argc, char **argv)
   }
   self = getpid();
 
-  // ---- Module 1: boot-time profiler -------------------------------------
+  // ---- Module 1: Boot-Time Profiler -------------------------------------
   check(kstats(&g0) == 0 && g0.version == KS_VERSION, "snapshot ABI version");
   uint64 sum = 0, shares = 0;
   int slowest = 0;
@@ -165,13 +165,13 @@ main(int argc, char **argv)
   check(shares <= 100 && shares > 100 - KS_STAGES,
         "integer stage percentages are consistent with the measured sum");
 
-  // ---- Module 6: process information ------------------------------------
+  // ---- Module 6: Live Process Census ------------------------------------
   mine(&a);
   check(a.pid == self && a.ppid > 0 && !strcmp(a.name, "kstest") &&
           a.state == 4,
         "PID PPID name and RUNNING state");
 
-  // ---- Module 2: lifecycle events ---------------------------------------
+  // ---- Module 2: Process Lifecycle Monitor ---------------------------------------
   kstats(&g0);
   int pid = fork();
   if (pid == 0)
@@ -197,7 +197,7 @@ main(int argc, char **argv)
   }
   check(seen == 3, "complete PID lifecycle history");
 
-  // ---- Module 3: sleep and wakeup ---------------------------------------
+  // ---- Module 3: Sleep/Wakeup Activity Monitor ---------------------------------------
   mine(&a);
   pause(3);
   mine(&b);
@@ -278,7 +278,7 @@ main(int argc, char **argv)
   reap(pid, -1);
   close(killgate[1]);
 
-  // ---- Module 8: virtual memory -----------------------------------------
+  // ---- Module 8: Virtual Footprint Tracker -----------------------------------------
   mine(&a);
   char *memory = sbrklazy(8192);
   check(memory != SBRK_ERROR, "lazy virtual allocation");
@@ -286,7 +286,7 @@ main(int argc, char **argv)
   check(b.size == a.size + 8192 && b.peak >= b.size && b.grows == a.grows + 1,
         "lazy growth updates size peak and grow count");
 
-  // ---- Module 4: page faults --------------------------------------------
+  // ---- Module 4: Fault Resolution Audit --------------------------------------------
   mine(&a);
   volatile char *v = memory;
   check(v[0] == 0, "lazy load is zero-filled (resolved load fault)");
@@ -365,7 +365,7 @@ main(int argc, char **argv)
   check(b.loads == parent_loads && b.stores == parent_stores,
         "child faults are never attributed to the parent process");
 
-  // ---- Module 5: uptime and per-HART timer interrupts --------------------
+  // ---- Module 5: HART Tick Attribution --------------------
   kstats(&g0);
   pause(3);
   kstats(&g1);
@@ -389,7 +389,7 @@ main(int argc, char **argv)
     inactive += g1.hart[i] != 0;
   check(inactive == 0, "inactive HARTs have no fabricated interrupt counts");
 
-  // ---- Module 6: process table snapshots --------------------------------
+  // ---- Module 6: Live Process Census --------------------------------
   pid = fork();
   if (pid == 0)
     exit(0);
@@ -406,7 +406,7 @@ main(int argc, char **argv)
         "process table snapshot has exactly one row per live PID");
   reap(pid, 0);
 
-  // ---- Module 7: user and kernel CPU sampling ---------------------------
+  // ---- Module 7: Privilege-Split CPU Metering ---------------------------
   mine(&a);
   spin_user();
   mine(&b);
@@ -424,7 +424,7 @@ main(int argc, char **argv)
   memset(&a, 0, sizeof(a));
   check(ks_percent(&a) == 0, "zero elapsed CPU utilization guard");
 
-  // ---- Module 8: growth, shrink, fork and exec --------------------------
+  // ---- Module 8: Virtual Footprint Tracker --------------------------
   mine(&a);
   check(sbrk(4096) != SBRK_ERROR && sbrklazy(8192) != SBRK_ERROR,
         "eager and lazy memory growth");
@@ -477,7 +477,7 @@ main(int argc, char **argv)
         "exec shrink is counted and lifetime peak is retained");
   reap(pid, 0);
 
-  // ---- Module 9: scheduler dispatches -----------------------------------
+  // ---- Module 9: Scheduler Dispatch Recorder -----------------------------------
   mine(&a);
   for (int i = 0; i < 3; i++)
     pause(1);
@@ -490,7 +490,7 @@ main(int argc, char **argv)
           g1.dispatches >= g1.top_dispatches,
         "global dispatch total and most-dispatched active PID");
 
-  // ---- Module 10: system call usage -------------------------------------
+  // ---- Module 10: Syscall Frequency Ledger -------------------------------------
   mine(&a);
   kstats(&g0);
   check(ksyscalls(self, &c0) == 0, "syscall frequency snapshot");

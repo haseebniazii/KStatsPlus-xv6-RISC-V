@@ -69,7 +69,7 @@ usertrap(void)
   } else if ((which_dev = devintr(1)) != 0) {
     // ok
   } else if (r_scause() == 15 || r_scause() == 13) {
-    // Module 4: one call per load/store page-fault trap. A fault is resolved
+    // Fault Resolution Audit (module 4): one call per load/store page-fault trap. A fault is resolved
     // only when vmfault() actually mapped the page, so the instruction can be
     // retried; everything else (bad address, allocation failure) has failed.
     int type = r_scause() == 13 ? KS_FAULT_LOAD : KS_FAULT_STORE;

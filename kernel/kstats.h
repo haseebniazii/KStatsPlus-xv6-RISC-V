@@ -10,19 +10,19 @@
 #define KS_SYSCALLS 27
 #define KS_PROCS    64
 
-// Module 2 lifecycle event types.
+// Process Lifecycle Monitor (module 2): event types.
 #define KS_CREATE 1
 #define KS_EXIT   2
 #define KS_REAP   3
 
-// Module 4 page-fault classes. Instruction faults get their own class so the
+// Fault Resolution Audit (module 4): page-fault classes. Instruction faults get their own class so the
 // load/store invariants below always hold.
 #define KS_FAULT_NONE  0
 #define KS_FAULT_LOAD  1
 #define KS_FAULT_STORE 2
 #define KS_FAULT_INSTR 3
 
-// Module 4 resolution status.
+// Fault Resolution Audit (module 4): resolution status.
 #define KS_FAULT_UNRESOLVED 0
 #define KS_FAULT_RESOLVED   1
 

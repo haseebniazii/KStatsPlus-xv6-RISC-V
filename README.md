@@ -165,19 +165,19 @@ flowchart TD
 
 ```text
 $ kstats boot
-BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 2413255 (97%)
-Virtual memory: 32087 (1%)
-Process table: 809 (0%)
-Traps: 456 (0%)
-Interrupt controller: 2090 (0%)
-Buffer cache: 1378 (0%)
-Inode table: 418 (0%)
-File table: 198 (0%)
-VirtIO device: 17559 (0%)
+BOOT-TIME PROFILER - raw RISC-V time-counter units
+Allocator: 2521025 (98%)
+Virtual memory: 38467 (1%)
+Process table: 758 (0%)
+Traps: 477 (0%)
+Interrupt controller: 888 (0%)
+Buffer cache: 1524 (0%)
+Inode table: 430 (0%)
+File table: 195 (0%)
+VirtIO device: 7017 (0%)
 Slowest stage: Allocator
-Measured stages: 2468250
-Boot window: 2482060
+Measured stages: 2570781
+Boot window: 2586259
 Shares use measured stage sum; later fsinit is outside these stages.
 ```
 
@@ -609,13 +609,13 @@ This is the actual layout of this repository. There is no separate `kernel/*mon.
 ```text
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 2454611 time-counter units
+Boot window: 2586259 time-counter units
 Uptime: 2 ticks
 Processes created=4 exited=1 reaped=1
 Sleep transitions=53 wakeups=51
 User faults=0 resolved=0 failed=0 instr=0
 Timer interrupts=2
-Scheduler dispatches=55
+Scheduler dispatches=56
 Most-dispatched active PID=1 dispatches=34
 Valid syscalls=384 unknown=0 failures=1
 ```
@@ -624,19 +624,19 @@ Valid syscalls=384 unknown=0 failures=1
 
 ```text
 $ kstats boot
-BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 2395293 (98%)
-Virtual memory: 32475 (1%)
-Process table: 618 (0%)
-Traps: 444 (0%)
-Interrupt controller: 850 (0%)
-Buffer cache: 1276 (0%)
-Inode table: 407 (0%)
-File table: 188 (0%)
-VirtIO device: 9553 (0%)
+BOOT-TIME PROFILER - raw RISC-V time-counter units
+Allocator: 2521025 (98%)
+Virtual memory: 38467 (1%)
+Process table: 758 (0%)
+Traps: 477 (0%)
+Interrupt controller: 888 (0%)
+Buffer cache: 1524 (0%)
+Inode table: 430 (0%)
+File table: 195 (0%)
+VirtIO device: 7017 (0%)
 Slowest stage: Allocator
-Measured stages: 2441104
-Boot window: 2454611
+Measured stages: 2570781
+Boot window: 2586259
 Shares use measured stage sum; later fsinit is outside these stages.
 ```
 
@@ -644,7 +644,7 @@ Shares use measured stage sum; later fsinit is outside these stages.
 
 ```text
 $ kstats faults
-PAGE FAULT ANALYTICS - user load/store classes
+FAULT RESOLUTION AUDIT - user load/store classes
 Total faults: 0 (load 0 + store 0)
 Resolved: 0 (load 0 + store 0)
 Failed:   0 (load 0 + store 0)
@@ -659,11 +659,11 @@ PID 1 page faults
   last fault: addr=0x0000000000000000 type=none status=n/a
 ```
 
-### Per-HART Timer Data (module 5)
+### HART Tick Attribution (module 5)
 
 ```text
 $ kstats cpu
-KERNEL TICK AND UPTIME MONITOR
+HART TICK ATTRIBUTION
 Global uptime: 4 ticks (authoritative hart 0 clock)
 Timer interrupts, all HARTs: 4
 HART 0: 4 interrupts
@@ -678,12 +678,12 @@ advances only on hart 0, so the two numbers differ by design.
 $ psx
 PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
 1 0 init SLEEPING 0-0 0 16 16 34 0
-  sleeps=34 wakes=33 sleeping-ticks=4 grows=1 shrinks=0
+  sleeps=34 wakes=33 sleeping-ticks=3 grows=1 shrinks=0
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=25 unknown=0 failures=1
-2 1 sh SLEEPING 0-0 0 20 20 24 0
-  sleeps=24 wakes=23 sleeping-ticks=4 grows=1 shrinks=0
+2 1 sh SLEEPING 0-1 33 20 20 25 0
+  sleeps=24 wakes=23 sleeping-ticks=2 grows=1 shrinks=0
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=110 unknown=0 failures=0
@@ -710,15 +710,15 @@ SEQ TICK PID EVENT (most recent 64 entries)
 7 2 4 EXIT
 8 2 4 REAP
 9 2 5 CREATE
-10 3 5 EXIT
-11 3 5 REAP
+10 2 5 EXIT
+11 2 5 REAP
 ```
 
 ### System-Call Frequency (module 10)
 
 ```text
 $ kstats calls 1
-PID 1 syscall frequencies (failures)
+PID 1 - SYSCALL FREQUENCY LEDGER (failures)
 fork 1 (0)
 wait 1 (0)
 dup 2 (0)

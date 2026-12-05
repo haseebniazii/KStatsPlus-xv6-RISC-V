@@ -50,7 +50,7 @@ Example:
 
 ```
 $ kstats faults
-PAGE FAULT ANALYTICS - user load/store classes
+FAULT RESOLUTION AUDIT - user load/store classes
 Total faults: 4 (load 2 + store 2)
 Resolved: 2 (load 1 + store 1)
 Failed:   2 (load 1 + store 1)

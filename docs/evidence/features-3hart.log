@@ -1,66 +1,66 @@
 /bin/sh: 1: bc: not found
-/bin/sh: 1: [: Illegal number:
+/bin/sh: 1: [: Illegal number: 
 qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
 xv6 kernel is booting
 
-hart 1 starting
 hart 2 starting
+hart 1 starting
 init: starting sh
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10456388 time-counter units
-Uptime: 2 ticks
+Boot window: 13782471 time-counter units
+Uptime: 1 ticks
 Processes created=3 exited=0 reaped=0
-Sleep transitions=40 wakeups=38
+Sleep transitions=41 wakeups=39
 User faults=0 resolved=0 failed=0 instr=0
-Timer interrupts=6
+Timer interrupts=3
 Scheduler dispatches=42
 Most-dispatched active PID=1 dispatches=23
 Valid syscalls=39 unknown=0 failures=0
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10456388 time-counter units
+Boot window: 13782471 time-counter units
 Uptime: 2 ticks
 Processes created=4 exited=1 reaped=1
-Sleep transitions=42 wakeups=40
+Sleep transitions=44 wakeups=42
 User faults=0 resolved=0 failed=0 instr=0
 Timer interrupts=6
-Scheduler dispatches=45
+Scheduler dispatches=47
 Most-dispatched active PID=1 dispatches=23
 Valid syscalls=383 unknown=0 failures=0
 $ kstats boot
-BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 8091356 (83%)
-Virtual memory: 81760 (0%)
-Process table: 641 (0%)
-Traps: 765 (0%)
-Interrupt controller: 922 (0%)
-Buffer cache: 922 (0%)
-Inode table: 413 (0%)
-File table: 250 (0%)
-VirtIO device: 1527788 (15%)
+BOOT-TIME PROFILER - raw RISC-V time-counter units
+Allocator: 11895629 (96%)
+Virtual memory: 192017 (1%)
+Process table: 1013 (0%)
+Traps: 1016 (0%)
+Interrupt controller: 98493 (0%)
+Buffer cache: 1261 (0%)
+Inode table: 426 (0%)
+File table: 253 (0%)
+VirtIO device: 107973 (0%)
 Slowest stage: Allocator
-Measured stages: 9704817
-Boot window: 10456388
+Measured stages: 12298081
+Boot window: 13782471
 Shares use measured stage sum; later fsinit is outside these stages.
 $ kstats boot
-BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 8091356 (83%)
-Virtual memory: 81760 (0%)
-Process table: 641 (0%)
-Traps: 765 (0%)
-Interrupt controller: 922 (0%)
-Buffer cache: 922 (0%)
-Inode table: 413 (0%)
-File table: 250 (0%)
-VirtIO device: 1527788 (15%)
+BOOT-TIME PROFILER - raw RISC-V time-counter units
+Allocator: 11895629 (96%)
+Virtual memory: 192017 (1%)
+Process table: 1013 (0%)
+Traps: 1016 (0%)
+Interrupt controller: 98493 (0%)
+Buffer cache: 1261 (0%)
+Inode table: 426 (0%)
+File table: 253 (0%)
+VirtIO device: 107973 (0%)
 Slowest stage: Allocator
-Measured stages: 9704817
-Boot window: 10456388
+Measured stages: 12298081
+Boot window: 13782471
 Shares use measured stage sum; later fsinit is outside these stages.
 $ kstats faults
-PAGE FAULT ANALYTICS - user load/store classes
+FAULT RESOLUTION AUDIT - user load/store classes
 Total faults: 0 (load 0 + store 0)
 Resolved: 0 (load 0 + store 0)
 Failed:   0 (load 0 + store 0)
@@ -73,28 +73,28 @@ PID 1 page faults
   instruction faults (separate, always fatal): 0
   last fault: addr=0x0000000000000000 type=none status=n/a
 $ kstats cpu
-KERNEL TICK AND UPTIME MONITOR
-Global uptime: 6 ticks (authoritative hart 0 clock)
-Timer interrupts, all HARTs: 18
-HART 0: 6 interrupts
-HART 1: 6 interrupts
-HART 2: 6 interrupts
-Per-HART interrupt sum: 18
+HART TICK ATTRIBUTION
+Global uptime: 8 ticks (authoritative hart 0 clock)
+Timer interrupts, all HARTs: 24
+HART 0: 8 interrupts
+HART 1: 8 interrupts
+HART 2: 8 interrupts
+Per-HART interrupt sum: 24
 Per-HART sum counts every serviced timer interrupt; global uptime
 advances only on hart 0, so the two numbers differ by design.
 $ psx
 PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
-1 0 init SLEEPING 0-0 0 16 16 23 2
-  sleeps=23 wakes=22 sleeping-ticks=5 grows=1 shrinks=0
+1 0 init SLEEPING 0-0 0 16 16 23 0
+  sleeps=23 wakes=22 sleeping-ticks=8 grows=1 shrinks=0
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=23 unknown=0 failures=0
-2 1 sh SLEEPING 0-0 0 20 20 25 2
-  sleeps=25 wakes=24 sleeping-ticks=5 grows=1 shrinks=0
+2 1 sh SLEEPING 0-0 0 20 20 26 1
+  sleeps=26 wakes=25 sleeping-ticks=7 grows=1 shrinks=0
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=110 unknown=0 failures=0
-10 2 psx RUNNING 0-0 0 28 84 6 0
+10 2 psx RUNNING 0-1 100 28 84 7 1
   sleeps=5 wakes=5 sleeping-ticks=0 grows=1 shrinks=1
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
@@ -103,15 +103,15 @@ State summary (displayed processes): USED=0 SLEEPING=2 RUNNABLE=0 RUNNING=1 ZOMB
 CPU% samples user plus kernel timer ticks; memory is virtual size, not resident RAM.
 $ psx -p 1
 PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
-1 0 init SLEEPING 0-0 0 16 16 23 2
-  sleeps=23 wakes=22 sleeping-ticks=8 grows=1 shrinks=0
+1 0 init SLEEPING 0-0 0 16 16 23 0
+  sleeps=23 wakes=22 sleeping-ticks=10 grows=1 shrinks=0
   faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
   last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=23 unknown=0 failures=0
 State summary (displayed processes): USED=0 SLEEPING=1 RUNNABLE=0 RUNNING=0 ZOMBIE=0
 CPU% samples user plus kernel timer ticks; memory is virtual size, not resident RAM.
 $ kstats calls 1
-PID 1 syscall frequencies (failures)
+PID 1 - SYSCALL FREQUENCY LEDGER (failures)
 fork 1 (0)
 wait 1 (0)
 dup 2 (0)
@@ -129,30 +129,30 @@ SEQ TICK PID EVENT (most recent 64 entries)
 7 3 4 EXIT
 8 3 4 REAP
 9 3 5 CREATE
-10 3 5 EXIT
-11 3 5 REAP
-12 3 6 CREATE
-13 4 6 EXIT
-14 4 6 REAP
-15 4 7 CREATE
-16 5 7 EXIT
-17 5 7 REAP
-18 5 8 CREATE
-19 5 8 EXIT
-20 5 8 REAP
-21 6 9 CREATE
-22 6 9 EXIT
-23 6 9 REAP
-24 6 10 CREATE
-25 8 10 EXIT
-26 8 10 REAP
-27 9 11 CREATE
-28 9 11 EXIT
-29 9 11 REAP
-30 10 12 CREATE
-31 10 12 EXIT
-32 10 12 REAP
-33 10 13 CREATE
+10 4 5 EXIT
+11 4 5 REAP
+12 5 6 CREATE
+13 6 6 EXIT
+14 6 6 REAP
+15 6 7 CREATE
+16 7 7 EXIT
+17 7 7 REAP
+18 7 8 CREATE
+19 7 8 EXIT
+20 7 8 REAP
+21 8 9 CREATE
+22 8 9 EXIT
+23 8 9 REAP
+24 8 10 CREATE
+25 11 10 EXIT
+26 11 10 REAP
+27 11 11 CREATE
+28 12 11 EXIT
+29 12 11 REAP
+30 13 12 CREATE
+31 13 12 EXIT
+32 13 12 REAP
+33 13 13 CREATE
 $ psx -p abc
 usage: psx [-p PID]
 $ psx -p 2147483647
@@ -216,21 +216,21 @@ ok 50 - resolved store fault counted once in its own class
 ok 51 - last fault records address type and resolved status
 ok 52 - per-process fault class invariants
 ok 53 - release lazy virtual memory
-ok 54usertrap(): unexpected scause 0xd pid=23
+ok usertrap(): unexpected scause 0xd pid=23
             sepc=0xc66 stval=0x4000000000
- - invalid-access child creation
+54 - invalid-access child creation
 ok 55 - invalid load fault is classified as failed
 ok 56 - failed fault records address and failed status
 ok 57 - child exit status and reap
-ok 58 - inusertrap(): unexpected scause 0xf pid=24
-            sepc=0xc56 stval=0x4000000000
-valid-access child creation
+ok usertrap(): unexpected scaus5e 0xf pid=24
+    8        sepc=0xc56 stval=0x4000000000
+ - invalid-access child creation
 ok 59 - invalid store fault is classified as failed
 ok 60 - failed fault records address and failed status
 ok 61 - child exit status and reap
-ok 62 - instruction-faulusertrap(): instruction page fault 0xc pid=25
-            sepc=0x4000000000 stval=0x4000000000
-t child creation
+ok user6trap(): instruction page fault 0xc pid=25
+2            sepc=0x4000000000 stva l=0x4000000000
+- instruction-fault child creation
 ok 63 - instruction fault counted separately from load and store classes
 ok 64 - child exit status and reap
 ok 65 - failed and instruction faults survive child reaping
@@ -249,10 +249,10 @@ ok 77 - snapshot child creation
 ok 78 - child row reports parent PID name and zombie state
 ok 79 - process table snapshot has exactly one row per live PID
 ok 80 - child exit status and reap
-ok 81 - user-mode samples counted as user CPU (0 -> 1)
+ok 81 - user-mode samples counted as user CPU (1 -> 2)
 ok 82 - kernel CPU never decreases
 ok 83 - CPU percentage is bounded by 100
-ok 84 - kernel-mode samples counted as kernel CPU (4 -> 5)
+ok 84 - kernel-mode samples counted as kernel CPU (6 -> 7)
 ok 85 - split CPU counters stay consistent
 ok 86 - zero elapsed CPU utilization guard
 ok 87 - eager and lazy memory growth
@@ -304,76 +304,76 @@ ok 131 - concurrent monitor worker completed
 KSTEST: ALL TESTS PASSED (131 checks)
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10456388 time-counter units
-Uptime: 35 ticks
+Boot window: 13782471 time-counter units
+Uptime: 42 ticks
 Processes created=134 exited=131 reaped=131
-Sleep transitions=224 wakeups=222
+Sleep transitions=244 wakeups=242
 User faults=4 resolved=2 failed=2 instr=1
-Timer interrupts=105
-Scheduler dispatches=377
-Most-dispatched active PID=2 dispatches=45
-Valid syscalls=25904 unknown=1 failures=18
+Timer interrupts=126
+Scheduler dispatches=403
+Most-dispatched active PID=2 dispatches=48
+Valid syscalls=21156 unknown=1 failures=18
 $ kstats faults
-PAGE FAULT ANALYTICS - user load/store classes
+FAULT RESOLUTION AUDIT - user load/store classes
 Total faults: 4 (load 2 + store 2)
 Resolved: 2 (load 1 + store 1)
 Failed:   2 (load 1 + store 1)
 Instruction faults (separate, always fatal): 1
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10456388 time-counter units
-Uptime: 36 ticks
+Boot window: 13782471 time-counter units
+Uptime: 44 ticks
 Processes created=136 exited=133 reaped=133
-Sleep transitions=228 wakeups=226
+Sleep transitions=252 wakeups=250
 User faults=4 resolved=2 failed=2 instr=1
-Timer interrupts=108
-Scheduler dispatches=384
-Most-dispatched active PID=2 dispatches=49
-Valid syscalls=26476 unknown=1 failures=18
+Timer interrupts=132
+Scheduler dispatches=415
+Most-dispatched active PID=2 dispatches=53
+Valid syscalls=21730 unknown=1 failures=18
 $ /bin/sh: 1: bc: not found
-/bin/sh: 1: [: Illegal number:
+/bin/sh: 1: [: Illegal number: 
 qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 3 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
 xv6 kernel is booting
 
-hart 1 starting
 hart 2 starting
+hart 1 starting
 init: starting sh
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 15792653 time-counter units
-Uptime: 1 ticks
+Boot window: 9586159 time-counter units
+Uptime: 2 ticks
 Processes created=3 exited=0 reaped=0
 Sleep transitions=40 wakeups=38
 User faults=0 resolved=0 failed=0 instr=0
-Timer interrupts=3
-Scheduler dispatches=41
-Most-dispatched active PID=1 dispatches=23
+Timer interrupts=6
+Scheduler dispatches=42
+Most-dispatched active PID=1 dispatches=24
 Valid syscalls=39 unknown=0 failures=0
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 15792653 time-counter units
-Uptime: 2 ticks
+Boot window: 9586159 time-counter units
+Uptime: 3 ticks
 Processes created=4 exited=1 reaped=1
-Sleep transitions=45 wakeups=43
+Sleep transitions=43 wakeups=41
 User faults=0 resolved=0 failed=0 instr=0
-Timer interrupts=6
-Scheduler dispatches=48
-Most-dispatched active PID=1 dispatches=23
-Valid syscalls=383 unknown=0 failures=0
+Timer interrupts=9
+Scheduler dispatches=46
+Most-dispatched active PID=1 dispatches=24
+Valid syscalls=382 unknown=0 failures=0
 $ kstats boot
-BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 12270424 (88%)
-Virtual memory: 321442 (2%)
-Process table: 681 (0%)
-Traps: 871 (0%)
-Interrupt controller: 940 (0%)
-Buffer cache: 801 (0%)
-Inode table: 418 (0%)
-File table: 96443 (0%)
-VirtIO device: 1239489 (8%)
+BOOT-TIME PROFILER - raw RISC-V time-counter units
+Allocator: 8042772 (88%)
+Virtual memory: 104806 (1%)
+Process table: 605 (0%)
+Traps: 753 (0%)
+Interrupt controller: 933 (0%)
+Buffer cache: 830 (0%)
+Inode table: 410 (0%)
+File table: 253 (0%)
+VirtIO device: 914507 (10%)
 Slowest stage: Allocator
-Measured stages: 13931509
-Boot window: 15792653
+Measured stages: 9065869
+Boot window: 9586159
 Shares use measured stage sum; later fsinit is outside these stages.
-$
+$ 
