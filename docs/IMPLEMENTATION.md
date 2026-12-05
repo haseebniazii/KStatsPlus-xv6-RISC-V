@@ -138,16 +138,16 @@ misread as an error.
 
 | Module | Hook points | Data | Repeatable coverage in `kstest` |
 | --- | --- | --- | --- |
-| 1 Boot profiler | `main.c` around each init call, `r_time()` | 9 stage durations, sum, window, slowest | Positive durations, unique names, sum ≤ window, slowest = max, percentages |
-| 2 Lifecycle events | `userinit`, successful `kfork`, `kexit`, successful `kwait` | 64-entry ring + lifetime totals | CREATE/EXIT/REAP order, sequences, ticks, failed-fork silence, wrap |
-| 3 Sleep/wakeup | real `sleep()`, `wakeup()`, `kkill` | counts and sleeping ticks | pause, pipe-blocked child, kill-sleeper, non-sleeping child |
-| 4 Page faults | `usertrap` for scause 12/13/15 | split classes, last fault | lazy load/store, invalid load/store, instruction fault, invariants, isolation |
-| 5 Uptime/HARTs | `clockintr`, `devintr(user)`, `ks_online` | uptime, per-HART counters | monotonicity, sum identity, configured HARTs active, inactive HARTs zero |
-| 6 Process info | `ks_procs` scan, `psx` | PID/PPID/name/state rows | self row, zombie child, one row per PID, `-p` filter |
-| 7 CPU time | `clockintr` classification | `cpu_user`, `cpu_kernel` | user spin grows user ticks, kernel loop grows kernel ticks, percent bound |
-| 8 Memory | `growproc`, lazy `sbrk`, `kfork`, `exec` | size, peak, grows, shrinks | growth, shrink, peak retention, fork inheritance, exec shrink |
-| 9 Dispatches | `scheduler` before `swtch` | per-process dispatch count, last HART | pause/resume growth, valid HART, top-PID invariant |
-| 10 Syscalls | `syscall()` entry and result | frequency/failure buckets | exact getpid/open deltas, error buckets, unknown ecall, top selection |
+| 1 Boot-Time Profiler | `main.c` around each init call, `r_time()` | 9 stage durations, sum, window, slowest | Positive durations, unique names, sum ≤ window, slowest = max, percentages |
+| 2 Process Lifecycle Monitor | `userinit`, successful `kfork`, `kexit`, successful `kwait` | 64-entry ring + lifetime totals | CREATE/EXIT/REAP order, sequences, ticks, failed-fork silence, wrap |
+| 3 Sleep/Wakeup Activity Monitor | real `sleep()`, `wakeup()`, `kkill` | counts and sleeping ticks | pause, pipe-blocked child, kill-sleeper, non-sleeping child |
+| 4 Fault Resolution Ledger | `usertrap` for scause 12/13/15 | split classes, last fault | lazy load/store, invalid load/store, instruction fault, invariants, isolation |
+| 5 HART Tick Attribution | `clockintr`, `devintr(user)`, `ks_online` | uptime, per-HART counters | monotonicity, sum identity, configured HARTs active, inactive HARTs zero |
+| 6 Live Process Census | `ks_procs` scan, `psx` | PID/PPID/name/state rows | self row, zombie child, one row per PID, `-p` filter |
+| 7 Privilege-Split CPU Metering | `clockintr` classification | `cpu_user`, `cpu_kernel` | user spin grows user ticks, kernel loop grows kernel ticks, percent bound |
+| 8 Virtual Footprint Tracker | `growproc`, lazy `sbrk`, `kfork`, `exec` | size, peak, grows, shrinks | growth, shrink, peak retention, fork inheritance, exec shrink |
+| 9 Scheduler Dispatch Recorder | `scheduler` before `swtch` | per-process dispatch count, last HART | pause/resume growth, valid HART, top-PID invariant |
+| 10 Syscall Frequency Ledger | `syscall()` entry and result | frequency/failure buckets | exact getpid/open deltas, error buckets, unknown ecall, top selection |
 
 Boundary and stress coverage: negative/excessive capacities, null/read-only/
 out-of-range pointers, one-row canaries, snapshots into lazily allocated user
