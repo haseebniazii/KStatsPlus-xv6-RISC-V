@@ -1,8 +1,8 @@
 Namespace(testrex='usertests', q=False)
 make: 'kernel/kernel' is up to date.
-mkfs/mkfs fs.img README user/_kstats user/_psx user/_klog user/_kstest user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync 
+mkfs/mkfs fs.img README user/_kstats user/_psx user/_klog user/_kstest user/_cat user/_echo user/_forktest user/_grep user/_init user/_kill user/_ln user/_ls user/_mkdir user/_rm user/_sh user/_stressfs user/_usertests user/_grind user/_wc user/_zombie user/_logstress user/_forphan user/_dorphan user/_sync
 nmeta 47 (boot, super, log blocks 31, inode blocks 13, bitmap blocks 1) blocks 1953 total 2000
-balloc: first 1156 blocks have been allocated
+balloc: first 1235 blocks have been allocated
 balloc: write bitmap block at sector 46
 test copyin: OK
 test copyout: OK
@@ -62,7 +62,7 @@ test argptest: OK
 test stacktest: usertrap(): unexpected scause 0xd pid=6565
 test nowrite: usertrap(): unexpected scause 0xf pid=6567
 test pgbug: OK
-test sbrkbugs: usertrap(): unexpected scause 0xc pid=6575
+test sbrkbugs: usertrap(): instruction page fault 0xc pid=6575
 test sbrklast: OK
 test sbrk8000: OK
 test badarg: OK

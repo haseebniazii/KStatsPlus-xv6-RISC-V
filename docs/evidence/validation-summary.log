@@ -1,10 +1,9 @@
-PASS: 1 HARTs, shell commands, 88 kstest checks
-PASS: 1 HARTs reboot resets lifetime counters and remeasures boot
-PASS: 3 HARTs, shell commands, 90 kstest checks
-PASS: 3 HARTs reboot resets lifetime counters and remeasures boot
-PASS: 8 HARTs, shell commands, 95 kstest checks
-PASS: 8 HARTs reboot resets lifetime counters and remeasures boot
-PASS: 75 enabled upstream usertests; ALL TESTS PASSED; exit 0
-usertests duration: 199.3s; log: docs/evidence/usertests.log
-PASS: 3 upstream crash-recovery checks; exit 0
-crash duration: 15.4s; log: docs/evidence/crash.log
+date: 2026-12-05T08:43:51+00:00
+commit: f4899eb409165d7e75f7e07e6d6b2752ee197865
+formatter: clang-format version 22.1.8
+compiler command: /tmp/rcc
+compiler: riscv-none-elf-gcc (xPack GNU RISC-V Embedded GCC x86_64) 15.2.0
+qemu: QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1)
+PASS: clean build, formatting, git diff --check
+PASS: 1/3/8 HART feature checks and kstest
+PASS: upstream usertests and crash recovery
