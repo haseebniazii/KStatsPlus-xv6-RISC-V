@@ -1,7 +1,7 @@
 # KStats+ validation results
 
 Validation date: **2026-12-05 (UTC)**.
-Tested commit: **`f4899eb409165d7e75f7e07e6d6b2752ee197865`**.
+Tested commit: **`d1fc5896c2b659370d6d534ed8e270cb6d2c1b9d`**.
 Upstream xv6 base: `fa2ddcb7ca87a77af579380a6eafd5aff163b44f` (`XV6_UPSTREAM.md`).
 
 The commit that adds this document also regenerates the evidence logs and adds

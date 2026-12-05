@@ -48,7 +48,7 @@ The system provides **ten core monitoring modules** in one kernel build. Each co
 | **1** | **Boot-Time Profiler** | Identify the slowest initialization stage and show measured stage-wise time percentages |
 | **2** | **Process Lifecycle Monitor** | Keep a bounded PID-based creation/exit/reap event history |
 | **3** | **Sleep/Wakeup Activity Monitor** | Track per-process sleep/wakeup counts and cumulative sleeping ticks |
-| **4** | **Page Fault Counter** | Classify per-PID load/store faults and resolved versus failed cases |
+| **4** | **Per-Process Page Fault Analytics** (spec: Page Fault Counter) | Classify per-PID load/store faults and resolved versus failed cases |
 | **5** | **Kernel Tick & Uptime Monitor** | Collect per-HART timer interrupt counts in addition to global uptime |
 | **6** | **Process Information Monitor** | Support PID-filtered listings and a summary of processes by state |
 | **7** | **CPU Time Monitor** | Report sampled per-process CPU ticks and approximate CPU utilization |
@@ -257,7 +257,7 @@ flowchart TD
 
 **Implementation note:** Check the **pinned** xv6 commit: some revisions use `sleep(chan, lock)`, while newer ones include `sleep_prepare()` and `sleep()` paths. Count state transitions at the implementation actually present, not by blindly pasting old snippets.
 
-**Relevant kernel files:** `kernel/proc.c` (`sleep`, `wakeup`, `kkill`), `kernel/kstats.c` (`ks_sleep`, `ks_wake`), `kernel/trap.c` (tick source), `user/psx.c`.
+**Relevant kernel files:** `kernel/proc.c` (`sleep_prepare`, `sleep`, `wakeup`, `kkill`), `kernel/kstats.c` (`ks_sleep`, `ks_wake`), `kernel/trap.c` (tick source), `user/psx.c`.
 
 **Validation:** Run a `pause()`-based test and confirm that per-PID counts and sleeping ticks increase. Repeated wakeup calls must not count an already runnable process as woken.
 
@@ -381,13 +381,13 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    A["Process created"] --> B["Initialize cpu_ticks and start_tick"]
+    A["Process created"] --> B["Initialize cpu_user, cpu_kernel and start_tick"]
     B --> C["Process runs on a HART"]
     C --> D["Timer trap identifies running process"]
-    D --> E["Increase its sampled cpu_ticks"]
+    D --> E["Increase sampled cpu_user or cpu_kernel"]
     E --> F["Read current system tick"]
     F --> G["Mini-Extension: calculate approximate CPU percent"]
-    G --> H["psx shows CPU-TICKS and CPU%"]
+    G --> H["psx shows USR-KRN-CPU and CPU%"]
 ```
 
 **Separation:** Module 5 counts system clock/interrupt events. Module 7 attributes sampled execution to **individual PIDs**.
@@ -424,7 +424,7 @@ flowchart TD
     G --> H
 ```
 
-**Relevant kernel files:** `kernel/proc.c`, `kernel/sysproc.c`, `kernel/exec.c`, `kernel/kstats.c` (`ks_mem`), `user/psx.c`.
+**Relevant kernel files:** `kernel/proc.c`, `kernel/sysproc.c` (`sys_sbrk`), `kernel/exec.c`, `kernel/kstats.c` (`ks_size`), `user/psx.c`.
 
 **Validation:** Allocate and free memory, verify current size and peak behavior. Run a lazy allocation test and confirm the documentation does not falsely report physically resident pages.
 
@@ -490,7 +490,7 @@ flowchart TD
 
 **Safety rule:** No unbounded console printing from the syscall hot path. Add counters with appropriate synchronization and return snapshots through a proper user-visible interface.
 
-**Relevant kernel files:** `kernel/syscall.c`, `kernel/syscall.h`, `kernel/kstats.c` (`ks_syscall`), `user/kstats.c`, `user/kstats_util.h`.
+**Relevant kernel files:** `kernel/syscall.c` (`syscall`, `ks_call`, `ks_result`), `kernel/syscall.h`, `kernel/kstats.c`, `user/kstats.c`, `user/kstats_util.h`.
 
 **Validation:** Repeatedly call `getpid`, `write`, `open` and an intentionally invalid operation in a disposable test program. Check per-type counts and error classification. Account for statistics-query syscalls possibly counting themselves.
 
@@ -500,31 +500,43 @@ flowchart TD
 
 All accounting lives in one place: `kernel/kstats.h` defines the ABI and `kernel/kstats.c` implements it. Subsystem files only call the hooks listed against each module, so ten modules share one lock and one set of definitions instead of ten private counters.
 
-**Implemented data structures** (`kernel/kstats.h`, ABI version 2):
+**Implemented data structures** (`kernel/kstats.h`, `KS_VERSION 2`):
 
 | Structure | Key fields | Purpose |
 | :--- | :--- | :--- |
-| `struct kstats_global` | `abi`, `boot_stage[KS_BOOT_STAGES]`, `boot_sum`, `boot_window`, `hart_ticks[NCPU]`, `harts`, `events[KS_EVENTS]` | Boot profile, per-HART interrupts, lifecycle ring |
-| `struct kstats_proc` | `inuse`, `pid`, `created/exited/reaped`, `sleeps`, `wakeups`, `sleep_ticks`, `faults`, `loads`, `stores`, `resolved/*`, `failed/*`, `ifaults`, `cpu_user`, `cpu_kernel`, `dispatches`, `last_hart`, `syscalls`, `syscall_fail`, `last_syscall`, `last_fault_addr`, `last_fault_type`, `last_fault_ok` | One process snapshot |
-| `struct kstats_event` | `seq`, `tick`, `pid`, `type` | Bounded 64-entry lifecycle history |
-| `struct kstats_faults` | `pid`, `loads`, `stores`, `resolved_load`, `failed_load`, `resolved_store`, `failed_store`, `ifaults`, `last_addr`, `last_type`, `last_ok` | Per-PID fault view for `kstats faults` |
-| `struct kstats_calls` | `pid`, `calls[KS_SYSCALLS]`, `failures[KS_SYSCALLS]`, `unknown`, `last` | Per-PID syscall view for `kstats calls` |
+| `struct kstats_global` | `version`, `uptime`, `boot_window`, `boot_sum`, `boot[KS_STAGES]`, `created/exited/reaped`, `sleeps/wakeups`, `faults/loads/stores/resolved/failed`, `resolved_load/failed_load/resolved_store/failed_store`, `ifaults`, `interrupts`, `hart[KS_HARTS]`, `harts`, `dispatches`, `syscalls/invalid/failures`, `top_dispatches`, `top_pid`, `slowest` | System-wide snapshot for `kstats` |
+| `struct kstats_proc` | `pid`, `ppid`, `state`, `last_hart`, `name`, `start_tick`, `snapshot_tick`, `cpu_user`, `cpu_kernel`, `sleeps/wakeups/sleep_ticks`, `loads/stores`, `resolved_load/failed_load/resolved_store/failed_store`, `ifaults`, `last_fault`, `last_fault_type`, `last_fault_status`, `size/peak/grows/shrinks`, `dispatches`, `syscalls/invalid/failures` | One process row for `psx` |
+| `struct kstats_boot` | `name[24]`, `time` | One boot stage for `kstats boot` |
+| `struct kstats_event` | `sequence`, `tick`, `pid`, `type` | One entry of the lifecycle ring |
+| `struct kstats_syscalls` | `frequency[KS_SYSCALLS]`, `failures[KS_SYSCALLS]`, `pid`, `top` | Per-PID syscall view for `kstats calls` |
 
-**Implemented C interface** (`kernel/kstats.h`, reached from user space through syscalls 23–26):
+Compile-time limits: `KS_EVENTS 64`, `KS_STAGES 9`, `KS_HARTS 8`, `KS_SYSCALLS 27`, `KS_PROCS 64`. The lifecycle ring itself is a static `events[KS_EVENTS]` array inside `kernel/kstats.c`, not part of the global snapshot.
+
+**Implemented kernel interface** (`kernel/defs.h`, reached from user space through syscalls 23–26):
 
 ```c
-int ks_stats(struct kstats_global *g);            /* SYS_ksstats  = 23 */
-int ks_procs(struct kstats_proc *buf, int cap);   /* SYS_kprocs   = 24 */
-int ks_events(struct kstats_event *buf, int cap); /* SYS_kevents  = 25 */
-int ks_calls(int pid, struct kstats_calls *c);    /* SYS_ksyscalls = 26 */
+void ks_boot(int stage, uint64 t);                            /* module 1  */
+void ks_boot_end(uint64 t);
+void ks_event(struct proc *p, int type);                      /* module 2  */
+void ks_sleep(struct proc *p);                                /* module 3  */
+void ks_wake(struct proc *p);
+void ks_fault(struct proc *p, int type, uint64 addr, int ok);  /* module 4  */
+void ks_timer(struct proc *p, int hart, int user);             /* modules 5, 7 */
+void ks_clock(uint hart);
+int  ks_procs(uint64 userbuf, int capacity);                   /* module 6  */
+void ks_size(struct proc *p, uint64 size, int grow);           /* module 8  */
+void ks_dispatch(struct proc *p, int hart);                    /* module 9  */
+void ks_call(struct proc *p, int num);                         /* module 10 */
+void ks_result(struct proc *p, int num, uint64 ret);
+int  ks_calls(int pid, uint64 userbuf);
 ```
 
 **Important integration details:**
 
-1. `SYS_ksstats = 23`, `SYS_kprocs = 24`, `SYS_kevents = 25`, `SYS_ksyscalls = 26` are appended after upstream `SYS_sync = 22`, and `kernel/syscall.c` asserts the original numbers at compile time so the upstream ABI cannot drift silently.
+1. `SYS_kstats = 23`, `SYS_kprocs = 24`, `SYS_kevents = 25`, `SYS_ksyscalls = 26` are appended after upstream `SYS_sync = 22`, and `kernel/syscall.c` asserts the original numbers at compile time so the upstream ABI cannot drift silently. The handlers are `sys_kstats`, `sys_kprocs`, `sys_kevents` and `sys_ksyscalls`; the latter three live in `kernel/kstats.c`, which calls `ks_procs` / `ks_calls` in `kernel/proc.c`.
 2. `kstats_lock` is a **leaf** lock: it is taken only around counter updates and snapshot copies. The documented order is `wait_lock -> p->lock -> kstats_lock` and `tickslock -> kstats_lock`; no other lock is ever acquired while it is held.
 3. Snapshots are copied out with `copyout` and a caller-supplied capacity; counters are read into a local snapshot under the lock and formatted afterwards, so no printing or `copyout` happens under a lock.
-4. Bounded by construction: `KS_EVENTS = 64`, `KS_SYSCALLS = 32`, `NPROC` rows. The ring replaces the oldest entry and process snapshots are capped by the caller's capacity.
+4. Bounded by construction: `KS_EVENTS = 64`, `KS_SYSCALLS = 27`, `KS_HARTS = 8`, `KS_PROCS = 64`, `NPROC` rows. The ring replaces the oldest entry and process snapshots are capped by the caller's capacity.
 5. Per-process counters are reset in `allocproc()`; system-wide lifetime totals live in `struct kstats_global` and survive slot reuse.
 6. Nothing is printed from the trap, scheduler or syscall hot paths — only counter and event-ring updates.
 
@@ -557,7 +569,7 @@ KStatsPlus-xv6-RISC-V/
 │   ├── trap.c                # Timer sampling by privilege, scause 12/13/15 classification
 │   ├── vm.c                  # vmfault() resolution result reported to kstats
 │   ├── syscall.c / syscall.h # Syscall accounting, compile-time ABI assertions, numbers 23-26
-│   ├── sysproc.c             # ksstats / kprocs / kevents / ksyscalls implementations
+│   ├── sysproc.c             # sbrk and other upstream process syscalls (KStats handlers live in kstats.c)
 │   ├── exec.c                # Virtual-size peak and shrink tracking
 │   └── (remaining upstream xv6 kernel files, unmodified)
 ├── user/
@@ -844,7 +856,7 @@ Every member owns **two core modules, their two mini-extensions, tests and docum
 
 # 10. Design Boundaries and Technical Accuracy
 
-- **Memory:** `p->sz` measures virtual address-space size. Physical resident pages require separate page-table inspection; no such claim is made by this proposal.
+- **Memory:** `p->sz` measures virtual address-space size. Physical resident pages require separate page-table inspection; no such claim is made by this project.
 - **CPU time:** Timer-interrupt sampling is approximate; it is not nanosecond-level CPU accounting.
 - **Context switches:** The dispatch counter tracks scheduler selections; it is not a hardware context-switch metric.
 - **Uptime vs interrupts:** Global `ticks` and per-HART interrupt totals represent different quantities.
