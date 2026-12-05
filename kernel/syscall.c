@@ -144,6 +144,15 @@ static uint64 (*syscalls[])(void) = {
 _Static_assert(NELEM(syscalls) == KS_SYSCALLS,
                "Update KStats syscall ABI limit");
 
+// The original xv6 system-call ABI must never be renumbered; KStats entries are
+// appended after the pinned upstream maximum (SYS_sync).
+_Static_assert(SYS_fork == 1, "upstream SYS_fork number changed");
+_Static_assert(SYS_getpid == 11, "upstream SYS_getpid number changed");
+_Static_assert(SYS_sync == 22, "upstream SYS_sync number changed");
+_Static_assert(SYS_kstats == 23, "KStats syscalls must stay appended");
+_Static_assert(SYS_ksyscalls == KS_SYSCALLS - 1,
+               "KS_SYSCALLS must match the last syscall number");
+
 void
 syscall(void)
 {

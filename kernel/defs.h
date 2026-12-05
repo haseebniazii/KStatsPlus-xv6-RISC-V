@@ -188,6 +188,7 @@ void            virtio_disk_intr(void);
 // kstats.c: monitoring lock is a leaf; hooks never acquire process/tick locks.
 struct kstats_proc;
 void ks_init(void);
+void ks_online(int);
 void ks_boot(int, uint64);
 void ks_boot_end(uint64);
 void ks_reset(struct proc*);
@@ -196,7 +197,7 @@ void ks_size(struct proc*, uint64, int);
 void ks_event(struct proc*, int);
 void ks_sleep(struct proc*);
 void ks_wake(struct proc*);
-void ks_timer(struct proc*, int);
+void            ks_timer(struct proc*, int, int);
 void ks_clock(uint);
 void ks_fault(struct proc*, int, uint64, int);
 void ks_dispatch(struct proc*, int);

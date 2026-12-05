@@ -11,11 +11,11 @@
 #error Update the shared KStats ABI limits to match param.h
 #endif
 
-
 static struct spinlock lock;
 static struct kstats_global g;
 static struct kstats_event events[KS_EVENTS];
 static uint64 sequence;
+static uint64 online_mask;
 static char *stages[KS_STAGES] = {
   "Allocator",   "Virtual memory",       "Process table",
   "Traps",       "Interrupt controller", "Buffer cache",
@@ -26,15 +26,37 @@ ks_init(void)
 {
   initlock(&lock, "kstats");
   g.version = KS_VERSION;
+  online_mask = 0;
+  g.harts = 0;
   for (int i = 0; i < KS_STAGES; i++)
     safestrcpy(g.boot[i].name, stages[i], sizeof(g.boot[i].name));
 }
 
+// Each hart registers itself once it is ready to schedule. QEMU numbers harts
+// contiguously from 0, so the usable range is 0 .. (highest online id).
+void
+ks_online(int hart)
+{
+  if (hart < 0 || hart >= KS_HARTS)
+    return;
+  acquire(&lock);
+  online_mask |= (uint64)1 << hart;
+  int harts = 0;
+  for (int i = 0; i < KS_HARTS; i++)
+    if (online_mask & ((uint64)1 << i))
+      harts = i + 1;
+  g.harts = harts;
+  release(&lock);
+}
+
+// Hart 0 only, before secondary harts start scheduling: no lock is required.
 void
 ks_boot(int stage, uint64 start)
 {
+  if (stage < 0 || stage >= KS_STAGES)
+    return;
   uint64 elapsed = r_time() - start;
-  g.boot[stage].time = elapsed; // hart 0 only, before other harts start
+  g.boot[stage].time = elapsed;
   g.boot_sum += elapsed;
   if (elapsed > g.boot[g.slowest].time)
     g.slowest = stage;
@@ -54,6 +76,7 @@ ks_reset(struct proc *p)
   memset(&p->calls, 0, sizeof(p->calls));
   p->mon.start_tick = g.uptime;
   p->mon.last_hart = -1;
+  p->mon.last_fault_type = KS_FAULT_NONE;
   p->sleep_start = 0;
   release(&lock);
 }
@@ -117,6 +140,7 @@ ks_wake(struct proc *p)
   g.wakeups++;
   p->mon.wakeups++;
   p->mon.sleep_ticks += g.uptime - p->sleep_start;
+  p->sleep_start = g.uptime;
   release(&lock);
 }
 
@@ -128,14 +152,67 @@ ks_clock(uint tick)
   release(&lock);
 }
 
+// `user` is non-zero when the interrupted context was user code. Timer ticks
+// are therefore split into user and kernel CPU time for the running process.
 void
-ks_timer(struct proc *p, int hart)
+ks_timer(struct proc *p, int hart, int user)
 {
   acquire(&lock);
   g.interrupts++;
-  g.hart[hart]++;
-  if (p)
-    p->mon.cpu_ticks++; // exactly once per timer, user or kernel mode
+  if (hart >= 0 && hart < KS_HARTS)
+    g.hart[hart]++;
+  if (p) {
+    if (user)
+      p->mon.cpu_user++;
+    else
+      p->mon.cpu_kernel++;
+  }
+  release(&lock);
+}
+
+// One call per architectural fault trap. Load/store classes update the
+// advertised counts exactly once; instruction faults are kept separate.
+void
+ks_fault(struct proc *p, int type, uint64 addr, int resolved)
+{
+  if (p == 0)
+    return;
+  acquire(&lock);
+  if (type == KS_FAULT_INSTR) {
+    g.ifaults++;
+    p->mon.ifaults++;
+  } else if (type == KS_FAULT_LOAD || type == KS_FAULT_STORE) {
+    g.faults++;
+    if (type == KS_FAULT_LOAD) {
+      g.loads++;
+      p->mon.loads++;
+      if (resolved) {
+        g.resolved_load++;
+        p->mon.resolved_load++;
+      } else {
+        g.failed_load++;
+        p->mon.failed_load++;
+      }
+    } else {
+      g.stores++;
+      p->mon.stores++;
+      if (resolved) {
+        g.resolved_store++;
+        p->mon.resolved_store++;
+      } else {
+        g.failed_store++;
+        p->mon.failed_store++;
+      }
+    }
+    if (resolved) {
+      g.resolved++;
+    } else {
+      g.failed++;
+    }
+  }
+  p->mon.last_fault = addr;
+  p->mon.last_fault_type = type;
+  p->mon.last_fault_status = resolved ? KS_FAULT_RESOLVED : KS_FAULT_UNRESOLVED;
   release(&lock);
 }
 
@@ -146,29 +223,6 @@ ks_dispatch(struct proc *p, int hart)
   g.dispatches++;
   p->mon.dispatches++;
   p->mon.last_hart = hart;
-  release(&lock);
-}
-
-void
-ks_fault(struct proc *p, int load, uint64 addr, int resolved)
-{
-  acquire(&lock);
-  g.faults++;
-  if (load) {
-    g.loads++;
-    p->mon.loads++;
-  } else {
-    g.stores++;
-    p->mon.stores++;
-  }
-  if (resolved) {
-    g.resolved++;
-    p->mon.resolved++;
-  } else {
-    g.failed++;
-    p->mon.failed++;
-  }
-  p->mon.last_fault = addr;
   release(&lock);
 }
 
@@ -192,8 +246,8 @@ ks_result(struct proc *p, int num, uint64 result)
 {
   // These calls do not report errors via -1 (exit never returns). All other
   // handlers in this pinned revision use precisely -1, including sbrk.
-  if (num == SYS_exit || num == SYS_getpid || num == SYS_uptime ||
-      num == SYS_sync || result != (uint64)-1)
+  if (num <= 0 || num >= KS_SYSCALLS || num == SYS_exit || num == SYS_getpid ||
+      num == SYS_uptime || num == SYS_sync || result != (uint64)-1)
     return;
   acquire(&lock);
   g.failures++;

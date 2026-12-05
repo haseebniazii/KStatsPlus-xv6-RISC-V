@@ -15,12 +15,17 @@ ks_pid(char *s)
   }
   return n > 0 ? n : -1;
 }
+
+// Lifetime sampled CPU share: timer ticks sampled while this PID was running,
+// over the ticks elapsed since its slot was reset. Approximation, not exact
+// CPU accounting.
 static inline uint64
 ks_percent(struct kstats_proc *p)
 {
   uint64 elapsed = p->snapshot_tick - p->start_tick;
-  return elapsed ? 100 * p->cpu_ticks / elapsed : 0;
+  return elapsed ? 100 * (p->cpu_user + p->cpu_kernel) / elapsed : 0;
 }
+
 static inline char *
 ks_state(int state)
 {
@@ -28,6 +33,22 @@ ks_state(int state)
                           "RUNNABLE", "RUNNING", "ZOMBIE"};
   return state >= 0 && state < 6 ? names[state] : "UNKNOWN";
 }
+
+static inline char *
+ks_fault_type(int type)
+{
+  static char *names[] = {"none", "load", "store", "instr"};
+  return type >= 0 && type <= KS_FAULT_INSTR ? names[type] : "unknown";
+}
+
+static inline char *
+ks_fault_status(int type, int status)
+{
+  if (type == KS_FAULT_NONE)
+    return "n/a";
+  return status == KS_FAULT_RESOLVED ? "resolved" : "failed";
+}
+
 static inline char *
 ks_callname(int n)
 {

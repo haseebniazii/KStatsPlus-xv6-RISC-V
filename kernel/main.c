@@ -51,6 +51,7 @@ main()
     ks_boot(8, stage);
     userinit();
     ks_boot_end(boot_start);
+    ks_online(0);
 
     __atomic_store_n(&started, 1, __ATOMIC_RELEASE);
   } else {
@@ -61,6 +62,7 @@ main()
     kvminithart();  // turn on paging
     trapinithart(); // install kernel trap vector
     plicinithart(); // ask PLIC for device interrupts
+    ks_online(cpuid());
   }
 
   scheduler();

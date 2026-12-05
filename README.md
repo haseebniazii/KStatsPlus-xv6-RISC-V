@@ -5,7 +5,7 @@
 > **Project type:** MIT xv6-RISC-V kernel instrumentation and diagnostics  
 > **Group size:** 5 students  
 > **Target:** RISC-V 64-bit on QEMU  
-> **Current status:** Finalized project design and implementation plan; full integrated project and regression tests **not yet verified**
+> **Current status:** All ten modules implemented in one xv6 kernel and verified under QEMU on 1, 3 and 8 HARTs. See `docs/IMPLEMENTATION.md` for the code map and `docs/RESULTS.md` for measured results and evidence logs.
 
 ## Group Members
 
@@ -748,12 +748,16 @@ Every member owns **two core modules, their two mini-extensions, tests and docum
 | Ten mini-extension requirements | **Defined** |
 | Five-member allocation | **Defined** |
 | Architecture / module flows | **Documented** |
-| Previous five-module KStats code bundle | **Earlier draft generated; current xv6 compatibility and QEMU run unverified** |
-| New five core modules | **Not implemented in the combined project yet** |
-| All ten mini-extensions | **Not implemented/validated as one group build yet** |
-| `make qemu` + `usertests` for integrated KStats+ | **Not yet verified** |
+| Combined kernel implementation (modules 1–10) | **Implemented** in `kernel/kstats.c`/`kernel/kstats.h` with hooks in `main.c`, `proc.c`, `trap.c`, `vm.c`, `syscall.c`, `sysproc.c`, `exec.c` |
+| User interfaces (`kstats`, `psx`, `klog`) | **Implemented** and exercised under QEMU, including invalid and edge-case arguments |
+| Module self-tests (`user/kstest.c`) | **Implemented**; 129 / 131 / 136 assertions pass on 1 / 3 / 8 HARTs |
+| `make qemu` + upstream `usertests` + crash recovery | **Verified** under QEMU; evidence in `docs/evidence/` |
+| Clean build and clang-format 22.1.8 gate | **Verified** (`make fmt` produces no further changes) |
+| CI (`.github/workflows/test.yml`) | **Implemented**: build, formatting gate and module tests on 1/3/8 HARTs |
 
-This README documents the **target final design**. Once source code has been integrated and tested, update this table using actual results, commit IDs and screenshots. Do not label planned functionality as implemented.
+This README is the project specification. It is kept in step with the code: measured
+results, toolchain versions and limitations are recorded in `docs/RESULTS.md`, and the
+implementation map, ABI and locking rules are in `docs/IMPLEMENTATION.md`.
 
 ---
 
