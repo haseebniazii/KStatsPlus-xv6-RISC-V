@@ -141,7 +141,7 @@ misread as an error.
 | 1 Boot-Time Profiler | `main.c` around each init call, `r_time()` | 9 stage durations, sum, window, slowest | Positive durations, unique names, sum ≤ window, slowest = max, percentages |
 | 2 Process Lifecycle Monitor | `userinit`, successful `kfork`, `kexit`, successful `kwait` | 64-entry ring + lifetime totals | CREATE/EXIT/REAP order, sequences, ticks, failed-fork silence, wrap |
 | 3 Sleep/Wakeup Activity Monitor | real `sleep()`, `wakeup()`, `kkill` | counts and sleeping ticks | pause, pipe-blocked child, kill-sleeper, non-sleeping child |
-| 4 Fault Resolution Ledger | `usertrap` for scause 12/13/15 | split classes, last fault | lazy load/store, invalid load/store, instruction fault, invariants, isolation |
+| 4 Fault Resolution Audit | `usertrap` for scause 12/13/15 | split classes, last fault | lazy load/store, invalid load/store, instruction fault, invariants, isolation |
 | 5 HART Tick Attribution | `clockintr`, `devintr(user)`, `ks_online` | uptime, per-HART counters | monotonicity, sum identity, configured HARTs active, inactive HARTs zero |
 | 6 Live Process Census | `ks_procs` scan, `psx` | PID/PPID/name/state rows | self row, zombie child, one row per PID, `-p` filter |
 | 7 Privilege-Split CPU Metering | `clockintr` classification | `cpu_user`, `cpu_kernel` | user spin grows user ticks, kernel loop grows kernel ticks, percent bound |

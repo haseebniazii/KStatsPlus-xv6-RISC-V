@@ -48,7 +48,7 @@ The system provides **ten core monitoring modules** in one kernel build. Each co
 | **1** | **Boot-Time Profiler** | Identify the slowest initialization stage and show measured stage-wise time percentages |
 | **2** | **Process Lifecycle Monitor** | Keep a bounded PID-based creation/exit/reap event history |
 | **3** | **Sleep/Wakeup Activity Monitor** | Track per-process sleep/wakeup counts and cumulative sleeping ticks |
-| **4** | **Fault Resolution Ledger** | Every user load/store fault is recorded once per trap and settled as *resolved* or *failed* per PID; instruction faults keep a ledger of their own |
+| **4** | **Fault Resolution Audit** | Every user load/store fault is recorded once per trap and settled as *resolved* or *failed* per PID; instruction faults keep a ledger of their own |
 | **5** | **HART Tick Attribution** | Uptime from the authoritative hart-0 clock, kept apart from serviced timer interrupts attributed to each HART that actually came online |
 | **6** | **Live Process Census** | Bounded snapshot of every live PID with parent, state, and a rollup of processes by state |
 | **7** | **Privilege-Split CPU Metering** | Timer samples attributed to user or kernel context per process, with an approximate utilization ratio |
@@ -265,7 +265,7 @@ flowchart TD
 
 ---
 
-## Module 4 — Fault Resolution Ledger
+## Module 4 — Fault Resolution Audit
 
 **Purpose:** Observe user-mode virtual-memory faults and whether xv6 resolves them.
 
@@ -640,7 +640,7 @@ Boot window: 2454611
 Shares use measured stage sum; later fsinit is outside these stages.
 ```
 
-### Fault Resolution Ledger (module 4)
+### Fault Resolution Audit (module 4)
 
 ```text
 $ kstats faults
