@@ -1,78 +1,125 @@
+/bin/sh: 1: bc: not found
+/bin/sh: 1: [: Illegal number:
 qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 8 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
 xv6 kernel is booting
 
-hart 6 starting
 hart 7 starting
-hart 2 starting
-hart 1 starting
-hart 3 starting
-hart 5 starting
 hart 4 starting
+hart 6 starting
+hart 5 starting
+hart 1 starting
+hart 2 starting
+hart 3 starting
 init: starting sh
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10082452 time-counter units
-Uptime: 1 ticks
+Boot window: 29907627 time-counter units
+Uptime: 2 ticks
 Processes created=3 exited=0 reaped=0
-Sleep transitions=45 wakeups=43
-User faults=0 resolved=0 failed=0
-Timer interrupts=8
-Scheduler dispatches=46
-Most-dispatched active PID=1 dispatches=24
+Sleep transitions=40 wakeups=38
+User faults=0 resolved=0 failed=0 instr=0
+Timer interrupts=13
+Scheduler dispatches=41
+Most-dispatched active PID=1 dispatches=23
 Valid syscalls=39 unknown=0 failures=0
+$ kstats
+KStats+ - Kernel Monitoring Summary
+Boot window: 29907627 time-counter units
+Uptime: 4 ticks
+Processes created=4 exited=1 reaped=1
+Sleep transitions=42 wakeups=40
+User faults=0 resolved=0 failed=0 instr=0
+Timer interrupts=25
+Scheduler dispatches=46
+Most-dispatched active PID=1 dispatches=23
+Valid syscalls=384 unknown=0 failures=0
 $ kstats boot
 BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 9490149 (94%)
-Virtual memory: 396358 (3%)
-Process table: 2169 (0%)
-Traps: 68210 (0%)
-Interrupt controller: 3490 (0%)
-Buffer cache: 1887 (0%)
-Inode table: 674 (0%)
-File table: 252 (0%)
-VirtIO device: 63107 (0%)
+Allocator: 24316191 (89%)
+Virtual memory: 193884 (0%)
+Process table: 635 (0%)
+Traps: 1470 (0%)
+Interrupt controller: 199674 (0%)
+Buffer cache: 1959 (0%)
+Inode table: 510 (0%)
+File table: 545 (0%)
+VirtIO device: 2453841 (9%)
 Slowest stage: Allocator
-Measured stages: 10026296
-Boot window: 10082452
+Measured stages: 27168709
+Boot window: 29907627
+Shares use measured stage sum; later fsinit is outside these stages.
+$ kstats boot
+BOOT PROFILER - raw RISC-V time-counter units
+Allocator: 24316191 (89%)
+Virtual memory: 193884 (0%)
+Process table: 635 (0%)
+Traps: 1470 (0%)
+Interrupt controller: 199674 (0%)
+Buffer cache: 1959 (0%)
+Inode table: 510 (0%)
+File table: 545 (0%)
+VirtIO device: 2453841 (9%)
+Slowest stage: Allocator
+Measured stages: 27168709
+Boot window: 29907627
 Shares use measured stage sum; later fsinit is outside these stages.
 $ kstats faults
-User load/store faults: 0 loads=0 stores=0 resolved=0 failed=0
+PAGE FAULT ANALYTICS - user load/store classes
+Total faults: 0 (load 0 + store 0)
+Resolved: 0 (load 0 + store 0)
+Failed:   0 (load 0 + store 0)
+Instruction faults (separate, always fatal): 0
+$ kstats faults 1
+PID 1 page faults
+  load: 0  store: 0  total: 0
+  resolved: load 0 store 0 total 0
+  failed:   load 0 store 0 total 0
+  instruction faults (separate, always fatal): 0
+  last fault: addr=0x0000000000000000 type=none status=n/a
 $ kstats cpu
-Uptime: 4 ticks; timer interrupts: 32
-HART 0: 4 interrupts
-HART 1: 4 interrupts
-HART 2: 4 interrupts
-HART 3: 4 interrupts
-HART 4: 4 interrupts
-HART 5: 4 interrupts
-HART 6: 4 interrupts
-HART 7: 4 interrupts
-Per-HART interrupt sum is distinct from global uptime.
+KERNEL TICK AND UPTIME MONITOR
+Global uptime: 10 ticks (authoritative hart 0 clock)
+Timer interrupts, all HARTs: 77
+HART 0: 10 interrupts
+HART 1: 9 interrupts
+HART 2: 9 interrupts
+HART 3: 9 interrupts
+HART 4: 10 interrupts
+HART 5: 10 interrupts
+HART 6: 10 interrupts
+HART 7: 10 interrupts
+Per-HART interrupt sum: 77
+Per-HART sum counts every serviced timer interrupt; global uptime
+advances only on hart 0, so the two numbers differ by design.
 $ psx
-PID PPID NAME STATE CPU-TICKS CPU% VIRT-KB PEAK-KB DISPATCHES HART
-1 0 init SLEEPING 0 0 16 16 24 6
-  sleeps=24 wakes=23 sleeping-ticks=5 grows=1 shrinks=0
-  faults load=0 store=0 resolved=0 failed=0 last=0x0000000000000000
+PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
+1 0 init SLEEPING 0-0 0 16 16 23 0
+  sleeps=23 wakes=22 sleeping-ticks=10 grows=1 shrinks=0
+  faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
+  last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=23 unknown=0 failures=0
-2 1 sh SLEEPING 0 0 20 20 25 7
-  sleeps=25 wakes=24 sleeping-ticks=4 grows=1 shrinks=0
-  faults load=0 store=0 resolved=0 failed=0 last=0x0000000000000000
-  syscalls=66 unknown=0 failures=0
-7 2 psx RUNNING 0 0 28 84 7 4
-  sleeps=6 wakes=6 sleeping-ticks=0 grows=1 shrinks=1
-  faults load=0 store=0 resolved=0 failed=0 last=0x0000000000000000
+2 1 sh SLEEPING 0-0 0 20 20 25 3
+  sleeps=25 wakes=24 sleeping-ticks=10 grows=1 shrinks=0
+  faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
+  last-fault addr=0x0000000000000000 type=none status=n/a
+  syscalls=110 unknown=0 failures=0
+10 2 psx RUNNING 0-0 0 28 84 6 0
+  sleeps=5 wakes=5 sleeping-ticks=0 grows=1 shrinks=1
+  faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
+  last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=3 unknown=0 failures=0
 State summary (displayed processes): USED=0 SLEEPING=2 RUNNABLE=0 RUNNING=1 ZOMBIE=0
-CPU% is lifetime timer sampling; memory is virtual size, not resident RAM.
+CPU% samples user plus kernel timer ticks; memory is virtual size, not resident RAM.
 $ psx -p 1
-PID PPID NAME STATE CPU-TICKS CPU% VIRT-KB PEAK-KB DISPATCHES HART
-1 0 init SLEEPING 0 0 16 16 24 6
-  sleeps=24 wakes=23 sleeping-ticks=7 grows=1 shrinks=0
-  faults load=0 store=0 resolved=0 failed=0 last=0x0000000000000000
+PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
+1 0 init SLEEPING 0-0 0 16 16 23 0
+  sleeps=23 wakes=22 sleeping-ticks=14 grows=1 shrinks=0
+  faults load=0 store=0 ok-load=0 bad-load=0 ok-store=0 bad-store=0 instr=0
+  last-fault addr=0x0000000000000000 type=none status=n/a
   syscalls=23 unknown=0 failures=0
 State summary (displayed processes): USED=0 SLEEPING=1 RUNNABLE=0 RUNNING=0 ZOMBIE=0
-CPU% is lifetime timer sampling; memory is virtual size, not resident RAM.
+CPU% samples user plus kernel timer ticks; memory is virtual size, not resident RAM.
 $ kstats calls 1
 PID 1 syscall frequencies (failures)
 fork 1 (0)
@@ -84,35 +131,46 @@ Most-used syscall: write
 $ klog
 SEQ TICK PID EVENT (most recent 64 entries)
 1 0 1 CREATE
-2 1 2 CREATE
-3 1 3 CREATE
-4 2 3 EXIT
-5 2 3 REAP
-6 2 4 CREATE
-7 3 4 EXIT
-8 3 4 REAP
+2 2 2 CREATE
+3 2 3 CREATE
+4 3 3 EXIT
+5 3 3 REAP
+6 3 4 CREATE
+7 4 4 EXIT
+8 4 4 REAP
 9 4 5 CREATE
-10 4 5 EXIT
-11 4 5 REAP
-12 4 6 CREATE
-13 4 6 EXIT
-14 4 6 REAP
-15 5 7 CREATE
-16 7 7 EXIT
-17 7 7 REAP
-18 7 8 CREATE
-19 8 8 EXIT
-20 8 8 REAP
-21 8 9 CREATE
-22 8 9 EXIT
-23 8 9 REAP
-24 9 10 CREATE
+10 6 5 EXIT
+11 6 5 REAP
+12 6 6 CREATE
+13 8 6 EXIT
+14 8 6 REAP
+15 8 7 CREATE
+16 9 7 EXIT
+17 9 7 REAP
+18 9 8 CREATE
+19 10 8 EXIT
+20 10 8 REAP
+21 10 9 CREATE
+22 12 9 EXIT
+23 12 9 REAP
+24 12 10 CREATE
+25 16 10 EXIT
+26 16 10 REAP
+27 16 11 CREATE
+28 18 11 EXIT
+29 18 11 REAP
+30 18 12 CREATE
+31 18 12 EXIT
+32 18 12 REAP
+33 19 13 CREATE
 $ psx -p abc
 usage: psx [-p PID]
 $ psx -p 2147483647
-PID PPID NAME STATE CPU-TICKS CPU% VIRT-KB PEAK-KB DISPATCHES HART
+PID PPID NAME STATE USR-KRN-CPU CPU% VIRT-KB PEAK-KB DISPATCHES HART
 psx: PID not found
 $ kstats calls -1
+kstats: PID unavailable or invalid
+$ kstats faults -1
 kstats: PID unavailable or invalid
 $ kstest 8
 ok 1 - snapshot ABI version
@@ -125,155 +183,217 @@ ok 7 - measured boot stage
 ok 8 - measured boot stage
 ok 9 - measured boot stage
 ok 10 - measured boot stage
-ok 11 - boot stage sum and boot window
-ok 12 - slowest stage and integer measured-stage percentages
-ok 13 - PID PPID name and RUNNING state
-ok 14 - fork workload
-ok 15 - child exit status and reap
-ok 16 - successful create exit reap totals
-ok 17 - PID lifecycle event order
-ok 18 - PID lifecycle event order
-ok 19 - PID lifecycle event order
-ok 20 - complete PID lifecycle history
-ok 21 - per-PID sleep wake counts and sleeping ticks
-ok 22 - global sleep wake counters
-ok 23 - sleeping child pipe
-ok 24 - sleeping child creation
-ok 25 - sleeping child state snapshot
-ok 26 - kill sleeping child
-ok 27 - kill-induced wakeup accounted
-ok 28 - child exit status and reap
-ok 29 - lazy virtual allocation
-ok 30 - lazy load is zero-filled
-ok 31 - per-PID resolved load/store faults
-ok 32 - last resolved fault address
-ok 33 - release lazy virtual memory
-ok 34usertrap(): unexpected scause 0x d pid=-17
-             sepc=0x96e stval=0x4000000000
-invalid-access child creation
-ok 35 - per-PID failed fault classification
-ok 36 - child exit status and reap
-ok 3usertrap(): unexpecte7d scause 0xf pid=18
-            sepc=0x95e stval=0x400 0000000
-- invalid-access child creation
-ok 38 - per-PID failed fault classification
+ok 11 - boot stage names are unique
+ok 12 - boot stage sum matches measured total and fits the boot window
+ok 13 - reported slowest stage has the maximum measured duration
+ok 14 - integer stage percentages are consistent with the measured sum
+ok 15 - PID PPID name and RUNNING state
+ok 16 - fork workload
+ok 17 - child exit status and reap
+ok 18 - successful create exit reap totals
+ok 19 - PID lifecycle event order CREATE EXIT REAP
+ok 20 - lifecycle sequence increases
+ok 21 - lifecycle timestamps are ordered
+ok 22 - PID lifecycle event order CREATE EXIT REAP
+ok 23 - lifecycle sequence increases
+ok 24 - lifecycle timestamps are ordered
+ok 25 - PID lifecycle event order CREATE EXIT REAP
+ok 26 - lifecycle sequence increases
+ok 27 - lifecycle timestamps are ordered
+ok 28 - complete PID lifecycle history
+ok 29 - per-PID sleep wake counts and sleeping ticks
+ok 30 - global sleep wake counters
+ok 31 - non-sleeping child creation
+ok 32 - process that never sleeps has no sleep accounting
+ok 33 - child exit status and reap
+ok 34 - wakeup gate pipe
+ok 35 - blocked child creation
+ok 36 - blocked child reaches SLEEPING
+ok 37 - wake blocked child through pipe
+ok 38 - single controlled wakeup is accounted exactly once
 ok 39 - child exit status and reap
-ok 40 - global fault totals survive child reaping
-ok 41 - uptime and exact per-HART interrupt sum
-ok 42 - configured HART serviced timer interrupts
-ok 43 - configured HART serviced timer interrupts
-ok 44 - configured HART serviced timer interrupts
-ok 45 - configured HART serviced timer interrupts
-ok 46 - configured HART serviced timer interrupts
-ok 47 - configured HART serviced timer interrupts
-ok 48 - configured HART serviced timer interrupts
-ok 49 - configured HART serviced timer interrupts
-ok 50 - CPU comparison pipe
-ok 51 - CPU comparison child
-ok 52 - CPU comparison pipe
-ok 53 - CPU comparison child
-ok 54 - CPU sample snapshots
-ok 55 - CPU-bound child exceeds sleeping child sampled CPU and utilization
-ok 56 - CPU comparison child completed
-ok 57 - CPU comparison child completed
-ok 58 - zero elapsed CPU utilization guard
-ok 59 - eager and lazy memory growth
-ok 60 - virtual size peak and successful growth counts
-ok 61 - memory shrink
-ok 62 - shrinking preserves lifetime peak
-ok 63 - scheduler dispatches and valid last HART
-ok 64 - global dispatch total and most-dispatched active PID
-ok 65 - syscall frequency snapshot
-ok 66 - controlled syscall failures
-14 kstest: unknown sys call 9999
-ok 67 - unknown syscall preserves original error return
-ok 68 - second syscall frequency snapshot
-ok 69 - exact per-syscall frequencies and error buckets
-ok 70 - most-used syscall selection
-ok 71 - per-PID and global unknown/error totals
-ok 72 - null out-of-range and read-only snapshot pointers
-ok 73 - negative and excessive buffer capacities
-ok 74 - zero-capacity snapshots
-ok 75 - invalid and nonexistent PIDs
-ok 76 - bounded output regions
-ok 77 - one-row snapshot cannot overrun caller buffer
-ok 78 - 40 reused child slots start with independent accounting
-ok 79 - bounded lifecycle ring overwrites oldest records
-ok 80 - event ring sequence and timestamps remain ordered after wrap
-ok 81 - process exhaustion gate
-ok 82 - process table exhaustion returns fork failure
-ok 83 - repeat fork at exhausted capacity
-ok 84 - failed fork does not create lifecycle events or totals
-ok 85 - all exhaustion children released and reaped
-ok 86 - snapshot into lazily allocated user pages
-ok 87 - release lazy snapshot buffer
-ok 88 - concurrent monitor worker started
-ok 89 - concurrent monitor worker started
-ok 90 - concurrent monitor worker started
-ok 91 - concurrent monitor worker started
-ok 92 - concurrent monitor worker completed
-ok 93 - concurrent monitor worker completed
-ok 94 - concurrent monitor worker completed
-ok 95 - concurrent monitor worker completed
-KSTEST: ALL TESTS PASSED (95 checks)
+ok 40 - kill gate pipe
+ok 41 - killable child creation
+ok 42 - killable child reaches SLEEPING
+ok 43 - kill sleeping child
+ok 44 - kill-induced wakeup accounted
+ok 45 - child exit status and reap
+ok 46 - lazy virtual allocation
+ok 47 - lazy growth updates size peak and grow count
+ok 48 - lazy load is zero-filled (resolved load fault)
+ok 49 - resolved load fault counted once in its own class
+ok 50 - resolved store fault counted once in its own class
+ok 51 - last fault records address type and resolved status
+ok 52 - per-process fault class invariants
+ok 53 - release lazy virtual memory
+ok usertrap(): unexpected scause 0xd 5pid=23
+            sepc=0xc66 stval=0x4000000000
+4 - invalid-access child creation
+ok 55 - invalid load fault is classified as failed
+ok 56 - failed fault records address and failed status
+ok 57 - child exit status and reap
+okusertrap(): unexpected scause 0xf pid=24
+            sepc=0xc56 stval=0x4000000000
+ 58 - invalid-access child creation
+ok 59 - invalid store fault is classified as failed
+ok 60 - failed fault records address and failed status
+ok 61 - child exit status and reap
+ok usertrap(): instruction page fault 0xc pid=25
+            sepc=0x4000000000 stval=0x4000000000
+62 - instruction-fault child creation
+ok 63 - instruction fault counted separately from load and store classes
+ok 64 - child exit status and reap
+ok 65 - failed and instruction faults survive child reaping
+ok 66 - global fault invariants hold
+ok 67 - child faults are never attributed to the parent process
+ok 68 - global uptime advances monotonically
+ok 69 - total timer interrupts increase
+ok 70 - per-HART interrupt sum equals total interrupts
+ok 71 - reported HART count matches configuration
+ok 72 - per-HART interrupt counters never decrease
+ok 73 - configured HART serviced timer interrupts
+ok 74 - configured HART serviced timer interrupts
+ok 75 - configured HART serviced timer interrupts
+ok 76 - configured HART serviced timer interrupts
+ok 77 - configured HART serviced timer interrupts
+ok 78 - configured HART serviced timer interrupts
+ok 79 - configured HART serviced timer interrupts
+ok 80 - configured HART serviced timer interrupts
+ok 81 - inactive HARTs have no fabricated interrupt counts
+ok 82 - snapshot child creation
+ok 83 - child row reports parent PID name and zombie state
+ok 84 - process table snapshot has exactly one row per live PID
+ok 85 - child exit status and reap
+ok 86 - user-mode samples counted as user CPU (1 -> 2)
+ok 87 - kernel CPU never decreases
+ok 88 - CPU percentage is bounded by 100
+ok 89 - kernel-mode samples counted as kernel CPU (25 -> 26)
+ok 90 - split CPU counters stay consistent
+ok 91 - zero elapsed CPU utilization guard
+ok 92 - eager and lazy memory growth
+ok 93 - virtual size peak and successful growth counts
+ok 94 - memory shrink
+ok 95 - shrinking preserves lifetime peak
+ok 96 - fork inheritance child creation
+ok 97 - fork starts independent size and peak accounting
+ok 98 - child exit status and reap
+ok 99 - exec report pipe
+ok 100 - exec child creation
+ok 101 - exec reports a fresh live snapshot from the child
+ok 102 - exec shrink is counted and lifetime peak is retained
+ok 103 - child exit status and reap
+ok 104 - scheduler dispatches increase and last HART is valid
+ok 105 - global dispatch total and most-dispatched active PID
+ok 106 - syscall frequency snapshot
+ok 107 - controlled syscall failures
+18 kstest: unknown sys call 9999
+ok 108 - unknown syscall preserves original error return
+ok 109 - second syscall frequency snapshot
+ok 110 - exact per-syscall frequencies and error buckets
+ok 111 - most-used syscall selection
+ok 112 - per-PID and global unknown/error totals
+ok 113 - null out-of-range and read-only snapshot pointers
+ok 114 - negative and excessive buffer capacities
+ok 115 - zero-capacity snapshots
+ok 116 - invalid and nonexistent PIDs
+ok 117 - bounded output regions
+ok 118 - one-row snapshot cannot overrun caller buffer
+ok 119 - 40 reused child slots start with independent accounting
+ok 120 - bounded lifecycle ring overwrites oldest records
+ok 121 - event ring sequence and timestamps remain ordered after wrap
+ok 122 - process exhaustion gate
+ok 123 - process table exhaustion returns fork failure
+ok 124 - repeat fork at exhausted capacity
+ok 125 - failed fork does not create lifecycle events or totals
+ok 126 - all exhaustion children released and reaped
+ok 127 - snapshot into lazily allocated user pages
+ok 128 - release lazy snapshot buffer
+ok 129 - concurrent monitor worker started
+ok 130 - concurrent monitor worker started
+ok 131 - concurrent monitor worker started
+ok 132 - concurrent monitor worker started
+ok 133 - concurrent monitor worker completed
+ok 134 - concurrent monitor worker completed
+ok 135 - concurrent monitor worker completed
+ok 136 - concurrent monitor worker completed
+KSTEST: ALL TESTS PASSED (136 checks)
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 10082452 time-counter units
-Uptime: 40 ticks
-Processes created=126 exited=123 reaped=123
-Sleep transitions=383 wakeups=381
-User faults=4 resolved=2 failed=2
-Timer interrupts=320
-Scheduler dispatches=535
+Boot window: 29907627 time-counter units
+Uptime: 70 ticks
+Processes created=134 exited=131 reaped=131
+Sleep transitions=246 wakeups=244
+User faults=4 resolved=2 failed=2 instr=1
+Timer interrupts=563
+Scheduler dispatches=440
 Most-dispatched active PID=2 dispatches=46
-Valid syscalls=62113 unknown=1 failures=18
-$ qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 8 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
+Valid syscalls=37438 unknown=1 failures=18
+$ kstats faults
+PAGE FAULT ANALYTICS - user load/store classes
+Total faults: 4 (load 2 + store 2)
+Resolved: 2 (load 1 + store 1)
+Failed:   2 (load 1 + store 1)
+Instruction faults (separate, always fatal): 1
+$ kstats
+KStats+ - Kernel Monitoring Summary
+Boot window: 29907627 time-counter units
+Uptime: 72 ticks
+Processes created=136 exited=133 reaped=133
+Sleep transitions=250 wakeups=248
+User faults=4 resolved=2 failed=2 instr=1
+Timer interrupts=580
+Scheduler dispatches=448
+Most-dispatched active PID=2 dispatches=50
+Valid syscalls=38010 unknown=1 failures=18
+$ /bin/sh: 1: bc: not found
+/bin/sh: 1: [: Illegal number:
+qemu-system-riscv64 -machine virt -bios none -kernel kernel/kernel -m 128M -smp 8 -nographic -global virtio-mmio.force-legacy=false -drive file=fs.img,if=none,format=raw,id=x0 -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
 xv6 kernel is booting
 
-hart 2 starting
+hart 5 starting
+hart 3 starting
+hart 1 starting
 hart 6 starting
 hart 7 starting
-hart 1 starting
-hart 3 starting
 hart 4 starting
-hart 5 starting
+hart 2 starting
 init: starting sh
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 9886031 time-counter units
-Uptime: 1 ticks
+Boot window: 23362452 time-counter units
+Uptime: 2 ticks
 Processes created=3 exited=0 reaped=0
-Sleep transitions=44 wakeups=42
-User faults=0 resolved=0 failed=0
-Timer interrupts=8
-Scheduler dispatches=45
+Sleep transitions=40 wakeups=38
+User faults=0 resolved=0 failed=0 instr=0
+Timer interrupts=14
+Scheduler dispatches=41
 Most-dispatched active PID=1 dispatches=24
 Valid syscalls=39 unknown=0 failures=0
 $ kstats
 KStats+ - Kernel Monitoring Summary
-Boot window: 9886031 time-counter units
-Uptime: 2 ticks
+Boot window: 23362452 time-counter units
+Uptime: 3 ticks
 Processes created=4 exited=1 reaped=1
-Sleep transitions=59 wakeups=57
-User faults=0 resolved=0 failed=0
-Timer interrupts=16
-Scheduler dispatches=63
+Sleep transitions=42 wakeups=40
+User faults=0 resolved=0 failed=0 instr=0
+Timer interrupts=22
+Scheduler dispatches=45
 Most-dispatched active PID=1 dispatches=24
-Valid syscalls=374 unknown=0 failures=0
+Valid syscalls=384 unknown=0 failures=0
 $ kstats boot
 BOOT PROFILER - raw RISC-V time-counter units
-Allocator: 9356023 (95%)
-Virtual memory: 312731 (3%)
-Process table: 1083 (0%)
-Traps: 82833 (0%)
-Interrupt controller: 2448 (0%)
-Buffer cache: 1459 (0%)
-Inode table: 672 (0%)
-File table: 252 (0%)
-VirtIO device: 73533 (0%)
+Allocator: 16887645 (87%)
+Virtual memory: 314041 (1%)
+Process table: 644 (0%)
+Traps: 1731 (0%)
+Interrupt controller: 98253 (0%)
+Buffer cache: 1341 (0%)
+Inode table: 414 (0%)
+File table: 416 (0%)
+VirtIO device: 2087088 (10%)
 Slowest stage: Allocator
-Measured stages: 9831034
-Boot window: 9886031
+Measured stages: 19391573
+Boot window: 23362452
 Shares use measured stage sum; later fsinit is outside these stages.
-$ 
+$

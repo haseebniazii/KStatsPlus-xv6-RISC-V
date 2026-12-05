@@ -50,3 +50,8 @@ CC_CMD=$(make -pn ${MAKE_ARGS[@]:-} 2>/dev/null | sed -n 's/^CC = //p' | head -1
   echo "PASS: 1/3/8 HART feature checks and kstest"
   echo "PASS: upstream usertests and crash recovery"
 } | tee "$LOG/validation-summary.log"
+
+# Generated logs are committed as evidence. Strip the trailing whitespace that
+# tool output leaves behind so `git diff --check` stays clean after a re-run.
+sed -i 's/[[:space:]]*$//' "$LOG"/*.log
+cat "$LOG/validation-summary.log"
